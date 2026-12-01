@@ -1039,6 +1039,9 @@ const MESES_FULL=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho',
 const TIPOS_FMT={festa:'Festa',aniversario:'Aniversário',casamento:'Casamento',debutante:'Debutante',corporativo:'Corporativo',ensaio:'Ensaio'};
 const AVISO_LBL={'nunca':'Sem notificação','na-hora':'Na hora','15min':'15 min antes','30min':'30 min antes','1h':'1h antes','2h':'2h antes','1dia':'1 dia antes'};
 const AVISO_MIN={'na-hora':0,'15min':15,'30min':30,'1h':60,'2h':120,'1dia':1440};
+// setTimeout aceita no máximo ~24,8 dias (2^31-1 ms). Acima disso o navegador dispara na hora, e era isso
+// que mandava "Festa em 30 min!" toda vez que o app abria. Esses avisos só são agendados quando cabem no limite.
+const MAX_TIMER_MS=2147483647;
 
 function agGetFestas(mes,ano){
   return opCards.filter(c=>{
@@ -1419,7 +1422,7 @@ async function scheduleNotif(lem){
   const minBefore=AVISO_MIN[lem.aviso]||0;
   const notifDt=new Date(evDt.getTime()-minBefore*60000);
   const delay=notifDt-Date.now();
-  if(delay<0)return;
+  if(delay<0||delay>MAX_TIMER_MS)return;
   const body=[lem.hora,lem.local].filter(Boolean).join(' · ')||(lem.obs||'');
   // Timer na página — funciona enquanto o app está aberto
   if(_pageTimers[lem.id])clearTimeout(_pageTimers[lem.id]);
@@ -1448,7 +1451,7 @@ function scheduleFestaAusenciaNotifs(){
     const id='ausencia_'+c.id;
     const notifDt=new Date(evDt.getTime()-30*60000);
     const delay=notifDt-now;
-    if(delay<0)return;
+    if(delay<0||delay>MAX_TIMER_MS)return;
     const nome=c.nomePais||c.titulo||'Cliente';
     const title='📸 Festa em 30 min!';
     const body=`${nome}${c.horario?' às '+c.horario:''} — não esqueça de colocar a mensagem de ausência!`;
