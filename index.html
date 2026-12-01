@@ -563,6 +563,7 @@ tr:hover td{background:var(--n50)}
 .fin-mtab.quitado{opacity:.38;border-style:dashed;font-weight:500}
 .fin-mtab.quitado.active{opacity:1;border-style:solid}
 .fin-mtab.quitado::before{content:'✓ ';color:#82B99B;font-size:10px}
+.fin-mtab.passou{text-decoration:line-through;text-decoration-thickness:1.5px}
 .fin-tbl-wrap{overflow-x:auto}
 .fin-tbl-wrap table{width:100%;border-collapse:collapse;font-size:13px}
 .fin-tbl-wrap th{padding:10px 8px;text-align:left;font-size:11px;font-weight:700;color:var(--muted);border-bottom:2px solid var(--border);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
@@ -7625,6 +7626,13 @@ const MESES_FESTAS_2027=MESES_FIN.map(m=>m+'/27');
 // Linhas dos Fluxos de Caixa (Resumo): maio a dezembro de 2026 e janeiro a dezembro de 2027
 const MESES_FLUXO=MESES_FIN_SHOW.concat(MESES_FESTAS_2027);
 function _anoDaChaveMes(k){return /\/27$/.test(String(k||''))?2027:2026}
+// Mês que já passou (antes do mês atual): o nome da aba aparece riscado
+function _mesJaPassou(chave){
+  const idx=MESES_FIN.indexOf(String(chave||'').split('/')[0]);
+  if(idx<0)return false;
+  const hoje=new Date();
+  return _anoDaChaveMes(chave)*12+idx < hoje.getFullYear()*12+hoje.getMonth();
+}
 function _mesesFestasDoAno(ano){return ano===2027?MESES_FESTAS_2027:MESES_FIN_SHOW}
 function _mesPadraoDoAno(ano){
   if(ano===2027)return 'janeiro/27';
@@ -7921,7 +7929,7 @@ function _mountScope(pfx,contId){
 function _renderContasMeses(id){
   const cont=document.getElementById(id);if(!cont)return;
   const mes=_contasMesAtivo();
-  cont.innerHTML=MESES_CONTAS_SHOW.map(m=>`<button class="fin-mtab${m===mes?' active':''}" onclick="setContasMes('${m}')">${_rotuloMesContas(m)}</button>`).join('');
+  cont.innerHTML=MESES_CONTAS_SHOW.map(m=>`<button class="fin-mtab${m===mes?' active':''}${_mesJaPassou(m)?' passou':''}" onclick="setContasMes('${m}')">${_rotuloMesContas(m)}</button>`).join('');
 }
 function setContasMes(m){
   if(!MESES_CONTAS_SHOW.includes(m))return;
@@ -7975,7 +7983,7 @@ function _finMesTabs(containerId, cur, setter, statusFn, anoSetter){
   cont.innerHTML=seletorAno+meses.map(m=>{
     const st=statusFn?statusFn(m):'';
     const isQ=st==='quitado';
-    return `<button class="fin-mtab${m===cur?' active':''}${isQ?' quitado':''}" onclick="${setter}('${m}',this)" title="${isQ?'✅ Tudo pago neste mês':''}">${anoSetter?m.replace('/27',''):m}</button>`;
+    return `<button class="fin-mtab${m===cur?' active':''}${isQ?' quitado':''}${_mesJaPassou(m)?' passou':''}" onclick="${setter}('${m}',this)" title="${isQ?'✅ Tudo pago neste mês':''}">${anoSetter?m.replace('/27',''):m}</button>`;
   }).join('');
 }
 function selFinF(m){finCurF=m;renderFinFestas();}
