@@ -2921,6 +2921,7 @@ input[type="date"]{cursor:pointer}
                   <option value="padrao">🤍 Padrão — cobertura feita por André Vitor</option>
                   <option value="equipe">👥 Equipe — cobertura feita por fotógrafo da equipe</option>
                   <option value="casamento">💍 Casamento — contrato voltado para casamentos</option>
+                  <option value="confraternizacao">🎉 Confraternização de empresa — evento corporativo</option>
                 </select>
                 <div class="ct-helper">O modelo "Equipe" gera o Contrato de Cobertura Fotográfica – Equipe.</div>
               </div>
@@ -2932,6 +2933,18 @@ input[type="date"]{cursor:pointer}
             </div>
           </div>
 
+          <div class="fs" id="ct-company-wrap" style="display:none">
+            <div class="fs-title">Empresa contratante</div>
+            <div class="g2">
+              <div class="fg"><label>Razão social da empresa *</label><input id="ct-company-name"></div>
+              <div class="fg"><label>CNPJ *</label><input id="ct-company-cnpj" placeholder="00.000.000/0000-00" inputmode="numeric"></div>
+              <div class="fg"><label>Endereço da empresa *</label><input id="ct-company-address" placeholder="Rua, número, bairro, cidade - UF"></div>
+              <div class="fg"><label>Nome do representante legal *</label><input id="ct-rep-name"></div>
+              <div class="fg"><label>Cargo do representante *</label><input id="ct-rep-role" placeholder="Ex.: Diretora administrativa"></div>
+              <div class="fg"><label>CPF do representante *</label><input id="ct-rep-cpf" placeholder="000.000.000-00" inputmode="numeric" maxlength="14" oninput="fmtCpf(this)"></div>
+            </div>
+            <div class="ct-helper">Estes dados aparecem no contrato como CONTRATANTE.</div>
+          </div>
           <div class="fs">
             <div class="fs-title">Cliente e evento</div>
             <div class="g2">
@@ -14350,12 +14363,21 @@ function onContractModelChange(){
   const wrap=document.getElementById('ct-team-photographer-wrap');
   if(!sel||!wrap)return;
   wrap.style.display=sel.value==='equipe'?'':'none';
+  // Confraternização de empresa: os dados da empresa e do representante entram no lugar dos da cliente pessoa física
+  const emp=sel.value==='confraternizacao';
+  const bloco=document.getElementById('ct-company-wrap');if(bloco)bloco.style.display=emp?'':'none';
+  ['ct-client-name','ct-client-cpf','ct-client-sex','ct-child-name'].forEach(id=>{const fg=document.getElementById(id)?.closest('.fg');if(fg)fg.style.display=emp?'none':'';});
+  const ev=document.getElementById('ct-event-type');
+  if(emp&&ev&&!ev.value.trim()){ev.value='Confraternização de fim de ano';atualizaSugestaoDoLink();}
 }
 function onContractEventChange(){const id=document.getElementById('ct-event-select').value;const card=opCards.find(c=>c.id===id);if(card)fillContractModal(card);}
 
 function contractFieldValue(id){return(document.getElementById(id)?.value||'').trim();}
 function validateContractFields(){
-  const ids=['ct-client-name','ct-client-cpf','ct-client-sex','ct-child-name','ct-event-type','ct-event-date','ct-start-time','ct-end-time','ct-venue-name','ct-venue-address','ct-plan-name','ct-deliverables','ct-total','ct-contract-date','ct-payment-method','ct-payment-terms','ct-password'];
+  const emp=contractFieldValue('ct-contract-model')==='confraternizacao';
+  const ids=emp
+    ?['ct-company-name','ct-company-cnpj','ct-company-address','ct-rep-name','ct-rep-role','ct-rep-cpf','ct-event-type','ct-event-date','ct-start-time','ct-end-time','ct-venue-name','ct-venue-address','ct-plan-name','ct-deliverables','ct-total','ct-contract-date','ct-payment-method','ct-payment-terms','ct-password']
+    :['ct-client-name','ct-client-cpf','ct-client-sex','ct-child-name','ct-event-type','ct-event-date','ct-start-time','ct-end-time','ct-venue-name','ct-venue-address','ct-plan-name','ct-deliverables','ct-total','ct-contract-date','ct-payment-method','ct-payment-terms','ct-password'];
   for(const id of ids){const el=document.getElementById(id);if(!el.value.trim()){el.focus();el.reportValidity?.();showContractMessage('Preencha todos os campos obrigatórios.','error');return false;}}
   return true;
 }
@@ -14373,8 +14395,9 @@ async function createContractFromCrm(){
   if(!validateContractFields())return;
   const opId=contractFieldValue('ct-op-id');const card=opCards.find(c=>c.id===opId);if(!card){showContractMessage('Evento não encontrado no CRM.','error');return;}
   const btn=document.getElementById('ct-generate-btn');btn.disabled=true;btn.textContent='Criando contrato…';clearContractMessage();
+  const emp=contractFieldValue('ct-contract-model')==='confraternizacao';
   const payload={
-    clientName:contractFieldValue('ct-client-name'),clientCpf:contractFieldValue('ct-client-cpf'),clientSex:contractFieldValue('ct-client-sex'),childName:contractFieldValue('ct-child-name'),eventType:contractFieldValue('ct-event-type'),eventDate:contractFieldValue('ct-event-date'),startTime:contractFieldValue('ct-start-time'),endTime:contractFieldValue('ct-end-time'),venueName:contractFieldValue('ct-venue-name'),venueAddress:contractFieldValue('ct-venue-address'),planName:contractFieldValue('ct-plan-name'),deliverables:contractFieldValue('ct-deliverables'),coverageHours:Number(contractFieldValue('ct-coverage-hours'))||4,toleranceMinutes:Number(contractFieldValue('ct-tolerance'))||15,minPhotos:Number(contractFieldValue('ct-min-photos'))||250,deliveryBusinessDays:Number(contractFieldValue('ct-delivery-days'))||5,totalAmount:Number(contractFieldValue('ct-total')),depositPercent:Number(contractFieldValue('ct-deposit'))||0,paymentMethod:contractFieldValue('ct-payment-method'),paymentTerms:contractFieldValue('ct-payment-terms'),contractDate:contractFieldValue('ct-contract-date'),contractModel:(contractFieldValue('ct-contract-model')||'padrao'),teamPhotographer:contractFieldValue('ct-team-photographer'),slug:contractFieldValue('ct-link-nome')
+    clientName:emp?contractFieldValue('ct-company-name'):contractFieldValue('ct-client-name'),clientCpf:emp?contractFieldValue('ct-rep-cpf'):contractFieldValue('ct-client-cpf'),clientSex:emp?'':contractFieldValue('ct-client-sex'),childName:emp?'':contractFieldValue('ct-child-name'),eventType:contractFieldValue('ct-event-type'),eventDate:contractFieldValue('ct-event-date'),startTime:contractFieldValue('ct-start-time'),endTime:contractFieldValue('ct-end-time'),venueName:contractFieldValue('ct-venue-name'),venueAddress:contractFieldValue('ct-venue-address'),planName:contractFieldValue('ct-plan-name'),deliverables:contractFieldValue('ct-deliverables'),coverageHours:Number(contractFieldValue('ct-coverage-hours'))||4,toleranceMinutes:Number(contractFieldValue('ct-tolerance'))||15,minPhotos:Number(contractFieldValue('ct-min-photos'))||250,deliveryBusinessDays:Number(contractFieldValue('ct-delivery-days'))||5,totalAmount:Number(contractFieldValue('ct-total')),depositPercent:Number(contractFieldValue('ct-deposit'))||0,paymentMethod:contractFieldValue('ct-payment-method'),paymentTerms:contractFieldValue('ct-payment-terms'),contractDate:contractFieldValue('ct-contract-date'),contractModel:(contractFieldValue('ct-contract-model')||'padrao'),teamPhotographer:contractFieldValue('ct-team-photographer'),companyName:contractFieldValue('ct-company-name'),companyCnpj:contractFieldValue('ct-company-cnpj'),companyAddress:contractFieldValue('ct-company-address'),repName:contractFieldValue('ct-rep-name'),repRole:contractFieldValue('ct-rep-role'),repCpf:contractFieldValue('ct-rep-cpf'),slug:contractFieldValue('ct-link-nome')
   };
   try{
     const res=await fetch(CONTRACT_SYSTEM_URL+'/api/public/contracts/create',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Password':contractFieldValue('ct-password')},body:JSON.stringify(payload),cache:'no-store'});
@@ -14416,7 +14439,7 @@ function _gravaContratosDaFesta(card,lista){
   delete card.contrato;
 }
 function _nomeModeloContrato(card,ct){
-  const nomes={padrao:'📄 Contrato padrão',equipe:'👥 Contrato equipe',casamento:'💍 Contrato de casamento'};
+  const nomes={padrao:'📄 Contrato padrão',equipe:'👥 Contrato equipe',casamento:'💍 Contrato de casamento',confraternizacao:'🎉 Contrato de confraternização'};
   return nomes[ct?.model||card?.contratoModelo||'padrao']||nomes.padrao;
 }
 // No contrato de casamento o campo do nome vira "Nome dos noivos" (some com "Nome da criança").
