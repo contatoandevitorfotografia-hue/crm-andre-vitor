@@ -14120,8 +14120,10 @@ function showContractStep(step,force){
   updateContractSummary();
 }
 function validateContractStep(step){
+  // Confraternização de empresa: na etapa 1 são cobrados os dados da empresa, e não os da cliente (que ficam ocultos)
+  const emp=contractFieldValue('ct-contract-model')==='confraternizacao';
   const stepFields={
-    1:['ct-client-name','ct-client-cpf','ct-child-name','ct-event-type','ct-event-date','ct-start-time','ct-end-time','ct-venue-name','ct-venue-address'],
+    1:(emp?['ct-company-name','ct-company-cnpj','ct-company-address','ct-rep-name','ct-rep-role']:['ct-client-name','ct-client-cpf','ct-child-name']).concat(['ct-event-type','ct-event-date','ct-start-time','ct-end-time','ct-venue-name','ct-venue-address']),
     2:['ct-plan-name','ct-deliverables','ct-coverage-hours','ct-tolerance','ct-min-photos','ct-delivery-days'],
     3:['ct-total','ct-deposit','ct-contract-date','ct-payment-method','ct-payment-terms','ct-password']
   };
