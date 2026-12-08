@@ -166,6 +166,7 @@ select{background:var(--surf);border:1.5px solid var(--brd);border-radius:10px;c
 .ag-ev-dot2.lem{background:var(--lem)}
 .ag-ev-dot2.pend{background:var(--warn)}
 .ag-ev-dot2.frl{background:var(--frl)}
+.ag-ev-dot2.pre{background:#5B9BD5}
 .ag-ev-item.frl{background:rgba(178,75,140,.12);border-left:4px solid var(--frl)}
 
 /* LISTAS */
@@ -231,6 +232,7 @@ select{background:var(--surf);border:1.5px solid var(--brd);border-radius:10px;c
 .cal-cell.other{color:var(--mut);opacity:.4;cursor:default}
 .cal-cell.has-ev{background:var(--acc);color:var(--on);box-shadow:0 2px 8px rgba(200,136,42,.35)}
 .cal-cell.has-ev.multi{background:linear-gradient(135deg,var(--acc),#A06E1E)}
+.cal-cell.has-pre{background:#5B9BD5;color:#fff;box-shadow:0 2px 8px rgba(91,155,213,.35)}
 .cal-cell.today:not(.has-ev){border:2px solid var(--acc);color:var(--acc)}
 .cal-cell.today.has-ev{outline:2px solid var(--txt);outline-offset:1px}
 .cal-cell.selected:not(.has-ev){background:var(--surf2);border:2px solid var(--acc)}
@@ -1034,7 +1036,9 @@ function initMobSync(){
 // ── AGENDA ────────────────────────────────────
 let _agMes=new Date().getMonth(), _agAno=new Date().getFullYear(), _agSelDay=null;
 let lembretes=toArr(_dadosCache.lem);
-const AG_COLS=['confirmado','confirmado-pendencias','negociacao','contrato-assinado'];
+const AG_COLS=['confirmado','confirmado-pendencias','negociacao','contrato-enviado','contrato-assinado'];
+// Festas ainda não confirmadas: aparecem em azul na agenda
+const AG_PRE_COLS=['negociacao','contrato-enviado','contrato-assinado'];
 const MESES_FULL=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const TIPOS_FMT={festa:'Festa',aniversario:'Aniversário',casamento:'Casamento',debutante:'Debutante',corporativo:'Corporativo',ensaio:'Ensaio'};
 const AVISO_LBL={'nunca':'Sem notificação','na-hora':'Na hora','15min':'15 min antes','30min':'30 min antes','1h':'1h antes','2h':'2h antes','1dia':'1 dia antes'};
@@ -1094,8 +1098,9 @@ function renderAgenda(){
     const isToday=d===hojeDia&&mes===hojeM&&ano===hojeA;
     const isSel=d===_agSelDay;
     let cls='cal-cell';
+    const soPre=hasFesta&&info.all.every(e=>e.kind!=='festa'||AG_PRE_COLS.includes(e.coluna));
     if(hasFesta&&hasLem)cls+=' has-both';
-    else if(hasFesta)cls+=total>1?' has-ev multi':' has-ev';
+    else if(hasFesta)cls+=soPre?' has-pre':(total>1?' has-ev multi':' has-ev');
     else if(hasLem)cls+=' has-lem';
     if(isToday&&!hasFesta&&!hasLem)cls+=' today';
     if(isToday&&(hasFesta||hasLem))cls+=' today';
@@ -1152,11 +1157,11 @@ function agRenderEvents(allEvents){
         const isFreelancer=isFesta&&e.tipoExecucao==='freelancer';
         const horStr=e.horario?(e.horarioFim?`🕐 ${e.horario} – ${e.horarioFim}`:`🕐 ${e.horario}`):'';
         const locStr=e.local?`📍 ${esc(e.local)}`:'';
-        const _statusMap={'confirmado':'✅ Confirmado','confirmado-pendencias':'⚠️ Com pendências','negociacao':'🤝 Em negociação','contrato-assinado':'💰 Aguard. pagamento'};
+        const _statusMap={'confirmado':'✅ Confirmado','confirmado-pendencias':'⚠️ Com pendências','negociacao':'🤝 Em negociação','contrato-enviado':'📄 Contrato enviado','contrato-assinado':'💰 Aguard. pagamento'};
         const statusStr=isFesta?(_statusMap[e.coluna]||'✅ Confirmado'):(AVISO_LBL[e.aviso]||'');
         const typeLabel=isFesta?(TIPOS_FMT[e.tipo]||e.tipo):'🗓️ Compromisso pessoal';
         return`<div class="ag-ev-item ${isFreelancer?'frl':''}" ${!isFesta?`style="position:relative"`:''}>
-          <div class="ag-ev-dot2 ${!isFesta?'lem':isFreelancer?'frl':e.coluna==='negociacao'||e.coluna==='contrato-assinado'?'pend':''}"></div>
+          <div class="ag-ev-dot2 ${!isFesta?'lem':isFreelancer?'frl':AG_PRE_COLS.includes(e.coluna)?'pre':''}"></div>
           <div style="flex:1">
             <div class="ag-ev-name">${esc(e.nome)}</div>
             <div class="ag-ev-info" style="margin-top:4px;line-height:1.8">
