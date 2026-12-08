@@ -1018,7 +1018,9 @@ function initMobSync(){
 
   }catch(e){
     console.error('Firebase:',e);
-    _rDados=true;checkReady();
+    // Sem Firebase (sem internet), o app mostra o que já está salvo no aparelho. Espera o script terminar:
+    // chamar checkReady() agora usaria variáveis que ainda não foram criadas e travaria o app inteiro.
+    _rDados=true;setTimeout(checkReady,0);
   }
 }
 (function initMobAuth(){
