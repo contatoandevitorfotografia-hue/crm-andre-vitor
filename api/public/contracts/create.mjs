@@ -1,5 +1,5 @@
 // POST /api/public/contracts/create — o CRM manda os dados do evento e a senha do gerador (cabeçalho X-Admin-Password).
-import { cors, lerCorpo, limpaDados, camposObrigatoriosDoModelo, renderizaTexto, novoTokenComNome, nomeDoLink, fbLer, senhaConfere, fbGravar, origemDe, modeloLiberado, VERSAO_TEXTO } from '../../../lib/contratos.mjs';
+import { cors, lerCorpo, limpaDados, camposObrigatoriosDoModelo, modeloEhEmpresa, renderizaTexto, novoTokenComNome, nomeDoLink, fbLer, senhaConfere, fbGravar, origemDe, modeloLiberado, VERSAO_TEXTO } from '../../../lib/contratos.mjs';
 
 export default async function handler(req, res) {
   cors(res, 'POST, OPTIONS');
@@ -14,7 +14,7 @@ export default async function handler(req, res) {
   const dados = limpaDados(corpo);
   const nomeLink = String(corpo.slug ?? '').trim();   // final do link escolhido no CRM (opcional)
   if (!modeloLiberado(dados.contractModel)) return res.status(503).json({ error: 'Este modelo de contrato ainda está em revisão. Nenhum contrato foi criado.' });
-  if (dados.contractModel !== 'confraternizacao' && !dados.clientSex) return res.status(400).json({ error: 'Informe o sexo da contratante (feminino ou masculino).' });
+  if (!modeloEhEmpresa(dados.contractModel) && !dados.clientSex) return res.status(400).json({ error: 'Informe o sexo da contratante (feminino ou masculino).' });
   const faltando = camposObrigatoriosDoModelo(dados.contractModel).filter(c => !dados[c]);
   if (faltando.length) return res.status(400).json({ error: 'Campos obrigatórios faltando: ' + faltando.join(', ') });
   if (nomeLink && nomeDoLink(nomeLink).length < 3) return res.status(400).json({ error: 'Escreva pelo menos 3 letras ou números no final do link.' });
