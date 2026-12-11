@@ -346,7 +346,8 @@ function montaResumo(texto) {
   add('Valor total', pega(/O valor desse contrato é de (R\$ [\d.,]+(?: \([^)]*\))?)/), { destaque: true, longo: true });
   const pct = pega(/(\d+%) do valor total do contrato/);
   const antes = pega(/em até (\d{2} \([^)]*\) dias) antes da data do evento/);
-  if (pct || antes) add('Pagamento', [pct && `${pct} na data da assinatura`, antes && `restante em até ${antes} antes do evento`].filter(Boolean).join(' · '), { longo: true });
+  const saldoNaEntrega = /deverá ser pago até a data prevista para a entrega das fotos/.test(t);
+  if (pct || antes || saldoNaEntrega) add('Pagamento', [pct && `${pct} na data da assinatura`, antes && `restante em até ${antes} antes do evento`, saldoNaEntrega && 'restante na entrega das fotos'].filter(Boolean).join(' · '), { longo: true });
   const entrega = pega(/no prazo de (\d{2} \([^)]*\) dias úteis) a partir do evento/);
   if (entrega) add('Entrega das fotos', `${entrega} a partir do evento`, { longo: true });
   const cancel = pega(/antecedência mínima de (\d{2} \([^)]*\) dias)/);

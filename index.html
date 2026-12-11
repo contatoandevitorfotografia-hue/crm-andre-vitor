@@ -3009,7 +3009,7 @@ input[type="date"]{cursor:pointer}
           <div class="fs">
             <div class="fs-title">Valores e pagamento</div>
             <div class="g3">
-              <div class="fg"><label>Valor total (R$) *</label><input type="number" id="ct-total" min="1" step="0.01" required></div>
+              <div class="fg"><label>Valor total (R$) *</label><input type="number" id="ct-total" min="1" step="0.01" required oninput="_ctAtualizaCondicoesPorPrazo()"></div>
               <div class="fg"><label>Reserva (%)</label><input type="number" id="ct-deposit" min="0" max="100" value="0" placeholder="0 (sem sinal)"></div>
               <div class="fg"><label>Data do contrato *</label><input type="date" id="ct-contract-date" required></div>
             </div>
@@ -3021,7 +3021,7 @@ input[type="date"]{cursor:pointer}
               <div class="fg"><label>Forma de pagamento *</label><input id="ct-payment-method" list="ct-payment-method-list" required><datalist id="ct-payment-method-list"></datalist></div>
               <div class="fg"><label>Condições de pagamento *</label><textarea id="ct-payment-terms" rows="3" required></textarea></div>
             </div>
-            <div class="fg" id="ct-prazo-wrap" style="margin-top:10px"><label>Quando o saldo é pago *</label><select id="ct-prazo-saldo"><option value="5dias">Até 5 dias antes da festa</option><option value="entrega">Até a entrega das fotos</option></select></div>
+            <div class="fg" id="ct-prazo-wrap" style="margin-top:10px"><label>Quando o saldo é pago *</label><select id="ct-prazo-saldo" onchange="_ctAtualizaCondicoesPorPrazo()"><option value="5dias">Até 5 dias antes da festa</option><option value="entrega">Até a entrega das fotos</option></select></div>
             <div class="fg" id="ct-saldo-wrap" style="display:none;margin-top:10px"><label>Data do pagamento total (saldo) *</label><input type="date" id="ct-saldo-date"></div>
           </div>
           <div class="ct-secure">
@@ -14202,7 +14202,7 @@ function contractPaymentMethod(card){
 // festa (em vez do antigo texto genérico "combinados entre as partes").
 // Recebe a forma de pagamento separada do card pra também servir os
 // presets do contrato (ex: usuário troca a forma manualmente no formulário).
-function contractPaymentTermsForForma(forma,card){
+function contractPaymentTermsForForma(forma,card,prazo){
   forma=_migraFormaPag(forma||'avista');
   const total=card?.valorTotal||0;
   if(forma==='pix-2x'){
@@ -14210,7 +14210,7 @@ function contractPaymentTermsForForma(forma,card){
     const p1=parc[0],p2=parc[1];
     const v1=(p1&&p1.valor)||parseFloat((total/2).toFixed(2));
     const v2=(p2&&p2.valor)||parseFloat((total-v1).toFixed(2));
-    const prazo2=p2?.data?`até o dia ${fmtDate(p2.data)}`:'na semana da festa';
+    const prazo2=prazo==='entrega'?'na entrega das fotos':(p2?.data?`até o dia ${fmtDate(p2.data)}`:'até 5 dias antes da festa');
     return`Pagamento em 2 parcelas: a 1ª, no valor de ${fmtMoney(v1)}, via Pix, no mesmo dia da assinatura deste contrato, para reserva da data; e a 2ª, no valor de ${fmtMoney(v2)}, através de link de pagamento, a ser paga ${prazo2}.`;
   }
   if(forma==='cartao'){
@@ -14235,7 +14235,7 @@ function _ctCurrentCard(){
 }
 function ctPayOptions(){
   const card=_ctCurrentCard();
-  return CT_PAY_PRESETS.map(p=>({label:p.label,method:p.method,terms:contractPaymentTermsForForma(p.forma,card)}));
+  return CT_PAY_PRESETS.map(p=>({label:p.label,method:p.method,terms:contractPaymentTermsForForma(p.forma,card,document.getElementById('ct-prazo-saldo')?.value==='entrega'?'entrega':'5dias')}));
 }
 function renderCtPayOptions(){
   const opts=ctPayOptions();
@@ -14249,6 +14249,18 @@ function applyCtPayPreset(i){
   const o=(window._ctPayOpts||[])[i];if(!o)return;
   setContractField('ct-payment-method',o.method);
   setContractField('ct-payment-terms',o.terms);
+}
+// As condições de pagamento acompanham o prazo do saldo e o valor digitado. Só trocam o texto automático
+// ("Pagamento em 2 parcelas..."), nunca o que a pessoa escreveu.
+function _ctAtualizaCondicoesPorPrazo(){
+  const txt=document.getElementById('ct-payment-terms');if(!txt)return;
+  if(!String(txt.value||'').startsWith('Pagamento em 2 parcelas:'))return;
+  const forma=CT_PAY_PRESETS.find(p=>p.method===contractFieldValue('ct-payment-method'))?.forma;
+  if(forma!=='pix-2x')return;
+  const card=_ctCurrentCard();if(!card)return;
+  const prazo=document.getElementById('ct-prazo-saldo')?.value==='entrega'?'entrega':'5dias';
+  const total=Number(contractFieldValue('ct-total'))||card.valorTotal||0;
+  setContractField('ct-payment-terms',contractPaymentTermsForForma(forma,{...card,valorTotal:total},prazo));
 }
 function contractEndTime(start,hours){
   if(!start)return'';
