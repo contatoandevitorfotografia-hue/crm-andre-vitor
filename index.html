@@ -3021,6 +3021,7 @@ input[type="date"]{cursor:pointer}
               <div class="fg"><label>Forma de pagamento *</label><input id="ct-payment-method" list="ct-payment-method-list" required><datalist id="ct-payment-method-list"></datalist></div>
               <div class="fg"><label>Condições de pagamento *</label><textarea id="ct-payment-terms" rows="3" required></textarea></div>
             </div>
+            <div class="fg" id="ct-prazo-wrap" style="margin-top:10px"><label>Quando o saldo é pago *</label><select id="ct-prazo-saldo"><option value="5dias">Até 5 dias antes da festa</option><option value="entrega">Até a entrega das fotos</option></select></div>
             <div class="fg" id="ct-saldo-wrap" style="display:none;margin-top:10px"><label>Data do pagamento total (saldo) *</label><input type="date" id="ct-saldo-date"></div>
           </div>
           <div class="ct-secure">
@@ -14332,6 +14333,7 @@ function fillContractModal(card){
   setContractField('ct-deposit',Math.max(0,Math.min(100,pct||0)));
   setContractField('ct-contract-date',contractToday());
   setContractField('ct-saldo-date','');
+  setContractField('ct-prazo-saldo','5dias');
   renderCtPayOptions();
   setContractField('ct-payment-method',contractPaymentMethod(card));
   setContractField('ct-payment-terms',contractPaymentTerms(card));
@@ -14374,6 +14376,7 @@ function onContractModelChange(){
   const emp=_ehModeloEmpresa(sel.value);
   const bloco=document.getElementById('ct-company-wrap');if(bloco)bloco.style.display=emp?'':'none';
   const sw=document.getElementById('ct-saldo-wrap');if(sw)sw.style.display=emp?'':'none';
+  const pz=document.getElementById('ct-prazo-wrap');if(pz)pz.style.display=sel.value==='padrao'?'':'none';
   ['ct-client-name','ct-client-cpf','ct-client-sex','ct-child-name'].forEach(id=>{const fg=document.getElementById(id)?.closest('.fg');if(fg)fg.style.display=emp?'none':'';});
   const ev=document.getElementById('ct-event-type');
   if(emp&&ev&&!ev.value.trim()){ev.value='Confraternização de fim de ano';atualizaSugestaoDoLink();}
@@ -14406,7 +14409,7 @@ async function createContractFromCrm(){
   const btn=document.getElementById('ct-generate-btn');btn.disabled=true;btn.textContent='Criando contrato…';clearContractMessage();
   const emp=_ehModeloEmpresa(contractFieldValue('ct-contract-model'));
   const payload={
-    clientName:emp?contractFieldValue('ct-company-name'):contractFieldValue('ct-client-name'),clientCpf:emp?'':contractFieldValue('ct-client-cpf'),clientSex:emp?'':contractFieldValue('ct-client-sex'),childName:emp?'':contractFieldValue('ct-child-name'),eventType:contractFieldValue('ct-event-type'),eventDate:contractFieldValue('ct-event-date'),startTime:contractFieldValue('ct-start-time'),endTime:contractFieldValue('ct-end-time'),venueName:contractFieldValue('ct-venue-name'),venueAddress:contractFieldValue('ct-venue-address'),planName:contractFieldValue('ct-plan-name'),deliverables:contractFieldValue('ct-deliverables'),coverageHours:Number(contractFieldValue('ct-coverage-hours'))||4,toleranceMinutes:Number(contractFieldValue('ct-tolerance'))||15,minPhotos:Number(contractFieldValue('ct-min-photos'))||250,deliveryBusinessDays:Number(contractFieldValue('ct-delivery-days'))||5,totalAmount:Number(contractFieldValue('ct-total')),depositPercent:Number(contractFieldValue('ct-deposit'))||0,paymentMethod:contractFieldValue('ct-payment-method'),paymentTerms:contractFieldValue('ct-payment-terms'),contractDate:contractFieldValue('ct-contract-date'),contractModel:(contractFieldValue('ct-contract-model')||'padrao'),teamPhotographer:contractFieldValue('ct-team-photographer'),companyName:contractFieldValue('ct-company-name'),companyCnpj:contractFieldValue('ct-company-cnpj'),companyAddress:contractFieldValue('ct-company-address'),repName:contractFieldValue('ct-rep-name'),repRole:contractFieldValue('ct-rep-role'),saldoDate:emp?contractFieldValue('ct-saldo-date'):'',slug:contractFieldValue('ct-link-nome')
+    clientName:emp?contractFieldValue('ct-company-name'):contractFieldValue('ct-client-name'),clientCpf:emp?'':contractFieldValue('ct-client-cpf'),clientSex:emp?'':contractFieldValue('ct-client-sex'),childName:emp?'':contractFieldValue('ct-child-name'),eventType:contractFieldValue('ct-event-type'),eventDate:contractFieldValue('ct-event-date'),startTime:contractFieldValue('ct-start-time'),endTime:contractFieldValue('ct-end-time'),venueName:contractFieldValue('ct-venue-name'),venueAddress:contractFieldValue('ct-venue-address'),planName:contractFieldValue('ct-plan-name'),deliverables:contractFieldValue('ct-deliverables'),coverageHours:Number(contractFieldValue('ct-coverage-hours'))||4,toleranceMinutes:Number(contractFieldValue('ct-tolerance'))||15,minPhotos:Number(contractFieldValue('ct-min-photos'))||250,deliveryBusinessDays:Number(contractFieldValue('ct-delivery-days'))||5,totalAmount:Number(contractFieldValue('ct-total')),depositPercent:Number(contractFieldValue('ct-deposit'))||0,paymentMethod:contractFieldValue('ct-payment-method'),paymentTerms:contractFieldValue('ct-payment-terms'),contractDate:contractFieldValue('ct-contract-date'),contractModel:(contractFieldValue('ct-contract-model')||'padrao'),teamPhotographer:contractFieldValue('ct-team-photographer'),companyName:contractFieldValue('ct-company-name'),companyCnpj:contractFieldValue('ct-company-cnpj'),companyAddress:contractFieldValue('ct-company-address'),repName:contractFieldValue('ct-rep-name'),repRole:contractFieldValue('ct-rep-role'),saldoDate:emp?contractFieldValue('ct-saldo-date'):'',prazoSaldo:contractFieldValue('ct-prazo-saldo')||'5dias',slug:contractFieldValue('ct-link-nome')
   };
   try{
     const res=await fetch(CONTRACT_SYSTEM_URL+'/api/public/contracts/create',{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Password':contractFieldValue('ct-password')},body:JSON.stringify(payload),cache:'no-store'});
