@@ -3019,7 +3019,7 @@ input[type="date"]{cursor:pointer}
             </div>
             <div class="g2" style="margin-top:10px">
               <div class="fg"><label>Forma de pagamento *</label><input id="ct-payment-method" list="ct-payment-method-list" required><datalist id="ct-payment-method-list"></datalist></div>
-              <div class="fg"><label>Condições de pagamento *</label><textarea id="ct-payment-terms" rows="3" required></textarea></div>
+              <div class="fg"><label>Condições de pagamento *</label><textarea id="ct-payment-terms" rows="3" required oninput="window._ctCondicoesEditadas=true"></textarea></div>
             </div>
             <div class="fg" id="ct-prazo-wrap" style="margin-top:10px"><label>Quando o saldo é pago *</label><select id="ct-prazo-saldo" onchange="_ctAtualizaCondicoesPorPrazo()"><option value="5dias">Até 5 dias antes da festa</option><option value="entrega">Até a entrega das fotos</option></select></div>
             <div class="fg" id="ct-saldo-wrap" style="display:none;margin-top:10px"><label>Data do pagamento total (saldo) *</label><input type="date" id="ct-saldo-date"></div>
@@ -14248,11 +14248,13 @@ function renderCtPayOptions(){
 function applyCtPayPreset(i){
   const o=(window._ctPayOpts||[])[i];if(!o)return;
   setContractField('ct-payment-method',o.method);
+  window._ctCondicoesEditadas=false;
   setContractField('ct-payment-terms',o.terms);
 }
 // As condições de pagamento acompanham o prazo do saldo e o valor digitado. Só trocam o texto automático
 // ("Pagamento em 2 parcelas..."), nunca o que a pessoa escreveu.
 function _ctAtualizaCondicoesPorPrazo(){
+  if(window._ctCondicoesEditadas)return;
   const txt=document.getElementById('ct-payment-terms');if(!txt)return;
   if(!String(txt.value||'').startsWith('Pagamento em 2 parcelas:'))return;
   const forma=CT_PAY_PRESETS.find(p=>p.method===contractFieldValue('ct-payment-method'))?.forma;
@@ -14374,6 +14376,7 @@ function fillContractModal(card){
   setContractField('ct-prazo-saldo','5dias');
   renderCtPayOptions();
   setContractField('ct-payment-method',contractPaymentMethod(card));
+  window._ctCondicoesEditadas=false;
   setContractField('ct-payment-terms',contractPaymentTerms(card));
   setContractField('ct-contract-model',card.contratoModelo||'padrao');
   setContractField('ct-team-photographer',card.contratoFotografoEquipe||'');
