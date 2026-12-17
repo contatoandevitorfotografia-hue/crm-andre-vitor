@@ -1901,6 +1901,7 @@ input[type="date"]{cursor:pointer}
       <div id="fin-contas-tb"></div>
       <div style="display:flex;gap:8px;align-items:center">
         <button class="fin-add-btn" onclick="toggleFinForm('fin-contas-f')">+ Adicionar conta</button>
+        <button class="fin-add-btn" id="fin-contas-limpa2026" onclick="apagarContas2026('fin')" style="display:none;background:transparent;color:var(--danger);border:1.5px solid var(--danger)">🗓 Apagar contas de 2026</button>
         <button class="fin-add-btn" onclick="limparFinContas()" style="background:transparent;color:var(--danger);border:1.5px solid var(--danger)">🗑 Limpar tudo</button>
       </div>
       <div class="fin-add-form" id="fin-contas-f">
@@ -2119,6 +2120,7 @@ input[type="date"]{cursor:pointer}
       <div id="pess-contas-tb"></div>
       <div style="display:flex;gap:8px;align-items:center">
         <button class="fin-add-btn" onclick="toggleFinForm('pess-contas-f')">+ Adicionar conta</button>
+        <button class="fin-add-btn" id="pess-contas-limpa2026" onclick="apagarContas2026('pess')" style="display:none;background:transparent;color:var(--danger);border:1.5px solid var(--danger)">🗓 Apagar contas de 2026</button>
         <button class="fin-add-btn" onclick="limparPessContas()" style="background:transparent;color:var(--danger);border:1.5px solid var(--danger)">🗑 Limpar tudo</button>
       </div>
       <div class="fin-add-form" id="pess-contas-f">
@@ -7615,10 +7617,8 @@ function renderAgenda(){
 // ══════════════════════════════════════════════
 const MESES_FIN=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const MESES_FIN_SHOW=MESES_FIN.slice(4); // oculta janeiro, fevereiro, março e abril
-// Meses disponíveis na aba Contas: outubro/2026 até dezembro/2027.
-// Os meses de 2026 mantêm o nome puro para preservar os dados já cadastrados.
+// Meses disponíveis na aba Contas: janeiro/2027 em diante (os lançamentos de 2026 são apagados pelo botão da aba).
 const MESES_CONTAS_SHOW=[
-  ...MESES_FIN.slice(9),
   ...MESES_FIN.map(m=>m+'/27')
 ];
 let finGD={}, finDD={}, finVG={}, finFM={}; // finFM: festas avulsas da Empresa (espelho do pessFD manual)
@@ -10663,7 +10663,7 @@ function _contaAccordionHTML(tipo,i,c,mes,itens,itensAtivos,temItens,pend,val){
       ondragstart="contaDragStart(event,'${tipo}',${i},${j})" ondragend="contaDragEnd(event)">
       <span class="conta-drag-handle">⠿</span>
       <button class="ci-pag-btn${xPago?' pago':''}" onclick="pagarContaItem('${tipo}',${i},${j})" title="${xPago?'Desfazer':'Marcar como pago'}">${xPago?'✓':''}</button>
-      <span class="conta-item-nome" style="${xPago?'text-decoration:line-through;color:var(--muted)':''}">${esc(x.nome)}</span>
+      <span class="conta-item-nome" style="${xPago?'text-decoration:line-through;color:var(--muted)':''}" title="Clique para editar o nome" onclick="event.stopPropagation();editContaItemNome('${tipo}',${i},${j},this)">${esc(x.nome)} <span style="font-size:9px;opacity:.4">✏️</span></span>
       ${_periodoLabel(x)?`<span style="font-size:9px;font-weight:700;color:var(--emp-dark);background:var(--emp-light);border-radius:4px;padding:1px 5px;flex-shrink:0">▶ ${_periodoLabel(x)}</span>`:''}
       <span class="conta-card-dia" style="font-size:10px;padding:1px 6px;cursor:pointer;flex-shrink:0" title="Clique para ${x.dia?'editar':'definir'} o dia do vencimento deste item" onclick="event.stopPropagation();editContaItemDia('${tipo}',${i},${j},this)">${x.dia?`Dia ${x.dia}`:'+ Dia'} <span style="font-size:9px;opacity:.4">✏️</span></span>
       <span class="conta-item-val" style="${xPago?'color:var(--success,#82B99B)':''}cursor:pointer;text-decoration:underline dotted" title="Clique para editar" onclick="event.stopPropagation();editContaItemValor('${tipo}',${i},${j},this)">${fmtMoney(xVal)} <span style="font-size:10px;opacity:.4">✏️</span></span>
@@ -10690,6 +10690,7 @@ function _contaAccordionHTML(tipo,i,c,mes,itens,itensAtivos,temItens,pend,val){
 function renderFinContas(){
   const tb=document.getElementById('fin-contas-tb');
   if(!tb)return;
+  _atualizaBotaoLimpa2026('fin');
   const mes=_contasMesAtivo();
   _renderContasMeses('fin-contas-mes-sel');
   _mountScope('fin-conta','fin-conta-scope');
@@ -10707,7 +10708,7 @@ function renderFinContas(){
     return`<div class="conta-card" style="${pag?'opacity:.6':''}">
       <div class="conta-card-hdr" onclick="toggleContaItens('fin',${i})">
         <span class="conta-toggle" id="fin-ctog-${i}">▶</span>
-        <span class="conta-card-nome" style="${pag?'text-decoration:line-through':''}">${esc(c.nome)}${variavel?' <span style="font-size:9px;font-weight:700;color:#6e7d8f;background:#1b2a23;border-radius:4px;padding:1px 5px">💵 variável</span>':''}</span>
+        <span class="conta-card-nome" style="${pag?'text-decoration:line-through':''}"><span class="conta-nome-txt" title="Clique para editar o nome" onclick="event.stopPropagation();editContaNome('fin',${i},this)">${esc(c.nome)} <span style="font-size:10px;opacity:.4">✏️</span></span>${variavel?' <span style="font-size:9px;font-weight:700;color:#6e7d8f;background:#1b2a23;border-radius:4px;padding:1px 5px">💵 variável</span>':''}</span>
         <span class="conta-card-valor" style="color:${pag?'var(--success,#82B99B)':'var(--accent)'}${!temItens?';cursor:pointer;text-decoration:underline dotted':''}" title="${!temItens?'Clique para editar o valor':'Falta pagar neste mês'}" onclick="event.stopPropagation();${!temItens?`editContaValor('fin',${i},this)`:''}">${fmtMoney(pend)}${!temItens?` <span style="font-size:10px;opacity:.4">✏️</span>`:''}</span>${pend!==val?`<span style="font-size:10.5px;color:var(--muted);white-space:nowrap;margin-left:6px">de ${fmtMoney(val)}</span>`:''}
         <span class="conta-card-dia" style="cursor:pointer" title="Clique para ${c.dia?'editar':'definir'} o dia do vencimento" onclick="event.stopPropagation();editContaDia('fin',${i},this)">${c.dia?`Dia ${c.dia}`:'+ Dia'} <span style="font-size:10px;opacity:.4">✏️</span></span>
         <button type="button" onclick="event.stopPropagation();toggleContaAlerta('fin',${i})" title="${c.semAlerta?'Sem data fixa — notificação de vencimento desativada. Clique para ativar':'Avisa quando vencer. Clique se essa conta não tem data fixa (ex: gasto do mês)'}" style="background:none;border:none;cursor:pointer;font-size:13px;opacity:${c.semAlerta?'.4':'1'};padding:0 2px">${c.semAlerta?'🔕':'🔔'}</button>
@@ -11421,6 +11422,7 @@ function _migrarGastosFixosParaContas(){
 function renderPessContas(){
   const tb=document.getElementById('pess-contas-tb');
   if(!tb)return;
+  _atualizaBotaoLimpa2026('pess');
   const mes=_contasMesAtivo();
   _renderContasMeses('pess-contas-mes-sel');
   _mountScope('pess-conta','pess-conta-scope');
@@ -11438,7 +11440,7 @@ function renderPessContas(){
     return`<div class="conta-card" style="${pag?'opacity:.6':''}">
       <div class="conta-card-hdr" onclick="toggleContaItens('pess',${i})">
         <span class="conta-toggle" id="pess-ctog-${i}">▶</span>
-        <span class="conta-card-nome" style="${pag?'text-decoration:line-through':''}">${esc(c.nome)}${variavel?' <span style="font-size:9px;font-weight:700;color:#6e7d8f;background:#1b2a23;border-radius:4px;padding:1px 5px">💵 variável</span>':''}</span>
+        <span class="conta-card-nome" style="${pag?'text-decoration:line-through':''}"><span class="conta-nome-txt" title="Clique para editar o nome" onclick="event.stopPropagation();editContaNome('pess',${i},this)">${esc(c.nome)} <span style="font-size:10px;opacity:.4">✏️</span></span>${variavel?' <span style="font-size:9px;font-weight:700;color:#6e7d8f;background:#1b2a23;border-radius:4px;padding:1px 5px">💵 variável</span>':''}</span>
         <span class="conta-card-valor" style="color:${pag?'var(--success,#82B99B)':'var(--accent)'}${!temItens?';cursor:pointer;text-decoration:underline dotted':''}" title="${!temItens?'Clique para editar o valor':'Falta pagar neste mês'}" onclick="event.stopPropagation();${!temItens?`editContaValor('pess',${i},this)`:''}">${fmtMoney(pend)}${!temItens?` <span style="font-size:10px;opacity:.4">✏️</span>`:''}</span>${pend!==val?`<span style="font-size:10.5px;color:var(--muted);white-space:nowrap;margin-left:6px">de ${fmtMoney(val)}</span>`:''}
         <span class="conta-card-dia" style="cursor:pointer" title="Clique para ${c.dia?'editar':'definir'} o dia do vencimento" onclick="event.stopPropagation();editContaDia('pess',${i},this)">${c.dia?`Dia ${c.dia}`:'+ Dia'} <span style="font-size:10px;opacity:.4">✏️</span></span>
         <button type="button" onclick="event.stopPropagation();toggleContaAlerta('pess',${i})" title="${c.semAlerta?'Sem data fixa — notificação de vencimento desativada. Clique para ativar':'Avisa quando vencer. Clique se essa conta não tem data fixa (ex: gasto do mês)'}" style="background:none;border:none;cursor:pointer;font-size:13px;opacity:${c.semAlerta?'.4':'1'};padding:0 2px">${c.semAlerta?'🔕':'🔔'}</button>
@@ -11470,6 +11472,117 @@ function savePessConta(){
 }
 function delPessConta(i){openDelConta('pess',i,null)}
 function limparPessContas(){if(!confirm('Excluir TODAS as contas a pagar de Pessoal?'))return;pessContas=[];savePessData();renderPessContas();}
+
+// ── Limpeza de 2026 (aba Contas): apaga o que é só de 2026 e mantém a partir de janeiro/2027 ──
+// Meses de 2026 têm nome puro ("outubro"); os de 2027 têm "/27" ("janeiro/27").
+function _ehMes2026(m){return typeof m==='string'&&m!==''&&!m.includes('/');}
+function _semMeses2026(obj){
+  if(obj&&typeof obj==='object'&&!Array.isArray(obj))Object.keys(obj).forEach(k=>{if(_ehMes2026(k))delete obj[k];});
+}
+// 'apaga' = só existe em 2026 · 'corta' = começa em 2026 (ou não tem início): passa a começar em janeiro/2027 · 'mantem' = já é de 2027
+function _acao2026(x){
+  if(x.mesFim&&_ehMes2026(x.mesFim))return 'apaga';
+  if(!x.mesInicio||_ehMes2026(x.mesInicio))return 'corta';
+  return 'mantem';
+}
+function _limpaContas2026(lista){
+  const r={novaLista:[],contasApagadas:0,itensApagados:0,contasCortadas:0};
+  (lista||[]).forEach(c=>{
+    const acao=_acao2026(c);
+    if(acao==='apaga'){r.contasApagadas++;return;}
+    if(acao==='corta')c.mesInicio='janeiro/27';
+    if(Array.isArray(c.itens)&&c.itens.length){
+      const mantidos=[];
+      let apagadosNaConta=0;
+      c.itens.forEach(x=>{
+        const a=_acao2026(x);
+        if(a==='apaga'){apagadosNaConta++;return;}
+        if(a==='corta')x.mesInicio='janeiro/27';
+        if(Array.isArray(x.mesesExcluidos))x.mesesExcluidos=x.mesesExcluidos.filter(m=>!_ehMes2026(m));
+        _semMeses2026(x.valorMes);_semMeses2026(x.pagoMes);
+        mantidos.push(x);
+      });
+      c.itens=mantidos;
+      if(!mantidos.length){r.contasApagadas++;return;}   // a conta só tinha itens de 2026: sai inteira
+      r.itensApagados+=apagadosNaConta;
+    }
+    if(Array.isArray(c.mesesExcluidos))c.mesesExcluidos=c.mesesExcluidos.filter(m=>!_ehMes2026(m));
+    _semMeses2026(c.valorMes);_semMeses2026(c.pagoMes);_semMeses2026(c.lancamentos);
+    if(acao==='corta')r.contasCortadas++;
+    r.novaLista.push(c);
+  });
+  return r;
+}
+function _previaLimpa2026(tipo){
+  return _limpaContas2026(JSON.parse(JSON.stringify(tipo==='fin'?finContas:pessContas)));
+}
+function _atualizaBotaoLimpa2026(tipo){
+  const btn=document.getElementById(tipo==='fin'?'fin-contas-limpa2026':'pess-contas-limpa2026');
+  if(!btn)return;
+  const r=_previaLimpa2026(tipo);
+  btn.style.display=(r.contasApagadas+r.itensApagados+r.contasCortadas)>0?'':'none';
+}
+function apagarContas2026(tipo){
+  const aba=tipo==='fin'?'Empresa':'Pessoal';
+  const r=_previaLimpa2026(tipo);
+  if(!(r.contasApagadas+r.itensApagados+r.contasCortadas)){toast('Não há contas de 2026 para apagar.');return;}
+  const msg=`Contas de ${aba}:\n• ${r.contasApagadas} conta(s) só de 2026 serão apagadas\n• ${r.itensApagados} item(ns) só de 2026 serão apagados\n• ${r.contasCortadas} conta(s) que continuam serão mantidas a partir de janeiro/2027\n\nAntes, faça um backup (💾 Backup). Confirma?`;
+  if(!confirm(msg))return;
+  const aplicada=_limpaContas2026(JSON.parse(JSON.stringify(tipo==='fin'?finContas:pessContas)));
+  if(tipo==='fin'){finContas=aplicada.novaLista;saveFinData();renderFinContas();}
+  else{pessContas=aplicada.novaLista;savePessData();renderPessContas();}
+  toast('✅ Contas de 2026 apagadas. Ficam só as de janeiro/2027 em diante.','green');
+}
+
+// ── Nome da conta e nome do item: clique para editar; Enter salva, Esc cancela ──
+function editContaNome(tipo,i,el){
+  if(el.querySelector('input'))return;
+  const arr=tipo==='fin'?finContas:pessContas;
+  const c=arr[i];if(!c)return;
+  const uid='cn-'+tipo+'-'+i;
+  el.outerHTML=`<input type="text" id="${uid}" value="${esc(c.nome||'')}" maxlength="120"
+    style="width:220px;border:2px solid var(--accent);border-radius:6px;padding:3px 7px;font:700 13px 'Montserrat',sans-serif;color:var(--accent);background:var(--surface)"
+    onclick="event.stopPropagation()" onmousedown="event.stopPropagation()"
+    onkeydown="event.stopPropagation();if(event.key==='Enter')this.blur();if(event.key==='Escape'){this.dataset.cancelar='1';this.blur();}"
+    onblur="salvaNomeConta('${tipo}',${i},this)">`;
+  const inp=document.getElementById(uid);
+  if(inp){inp.focus();inp.select();}
+}
+function salvaNomeConta(tipo,i,inp){
+  if(!inp||inp.dataset.feito)return;inp.dataset.feito='1';
+  const arr=tipo==='fin'?finContas:pessContas;
+  const c=arr[i];
+  const novo=inp.dataset.cancelar?'':inp.value.trim();
+  if(c&&novo&&novo!==c.nome){
+    c.nome=novo;
+    if(tipo==='fin')saveFinData();else savePessData();
+  }
+  if(tipo==='fin')renderFinContas();else renderPessContas();
+}
+function editContaItemNome(tipo,ci,ii,el){
+  if(el.querySelector('input'))return;
+  const arr=tipo==='fin'?finContas:pessContas;
+  const item=arr[ci]?.itens?.[ii];if(!item)return;
+  const uid='cin-'+tipo+'-'+ci+'-'+ii;
+  el.outerHTML=`<input type="text" id="${uid}" value="${esc(item.nome||'')}" maxlength="120"
+    style="width:200px;border:2px solid var(--accent);border-radius:5px;padding:2px 6px;font:600 12px 'Montserrat',sans-serif;color:var(--accent);background:var(--surface)"
+    onclick="event.stopPropagation()" onmousedown="event.stopPropagation()"
+    onkeydown="event.stopPropagation();if(event.key==='Enter')this.blur();if(event.key==='Escape'){this.dataset.cancelar='1';this.blur();}"
+    onblur="salvaNomeItem('${tipo}',${ci},${ii},this)">`;
+  const inp=document.getElementById(uid);
+  if(inp){inp.focus();inp.select();}
+}
+function salvaNomeItem(tipo,ci,ii,inp){
+  if(!inp||inp.dataset.feito)return;inp.dataset.feito='1';
+  const arr=tipo==='fin'?finContas:pessContas;
+  const item=arr[ci]?.itens?.[ii];
+  const novo=inp.dataset.cancelar?'':inp.value.trim();
+  if(item&&novo&&novo!==item.nome){
+    item.nome=novo;
+    if(tipo==='fin')saveFinData();else savePessData();
+  }
+  if(tipo==='fin')renderFinContas();else renderPessContas();
+}
 function pagarPessConta(i){
   var c=pessContas[i]; if(!c)return;
   var mes=_contasMesAtivo();
