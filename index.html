@@ -14209,7 +14209,7 @@ function updateContractSummary(){
   const plan=contractFieldValue('ct-plan-name')||'Plano a definir';
   const deliv=contractFieldValue('ct-deliverables');
   setContractText('ct-summary-type',type||'Evento');
-  setContractText('ct-summary-title',child?`${contractCap(type)} da ${child}`:contractCap(type));
+  setContractText('ct-summary-title',child?`${contractCap(type)} de ${child}`:contractCap(type));
   setContractText('ct-summary-date',contractDateLong(contractFieldValue('ct-event-date')));
   setContractText('ct-summary-time',start&&end?`${start}–${end}`:'Horário a definir');
   setContractText('ct-summary-venue',contractFieldValue('ct-venue-name')||'Local a definir');
@@ -14455,13 +14455,26 @@ function onCtPlanNameChange(){
   setContractField('ct-deliverables',_escopoPadraoPorTipo(tipoPlano));
   if(typeof updateContractSummary==='function')updateContractSummary();
 }
+// Nome da criança a partir do título da festa: tira o tipo do começo ("Batizado do Guilherme" → "Guilherme")
+function _nomeDoTitulo(card){
+  const titulo=String(card?.titulo||'').trim();
+  const tipo=String(card?.tipo||'').trim();
+  if(!titulo)return '';
+  if(tipo&&_norm(titulo)===_norm(tipo))return '';
+  if(tipo){
+    // "<evento> do/da/de <nome>": se o <evento> é o começo do tipo da festa, o que vem depois é o nome
+    const m=titulo.match(/^(.+?)\s+(do|da|de|dos|das)\s+(.+)$/i);
+    if(m&&_norm(tipo).startsWith(_norm(m[1]))&&m[3].trim())return m[3].trim();
+  }
+  return titulo;
+}
 function fillContractModal(card){
   if(!card)return;
   const cl=contractLinkedClient(card);
   setContractField('ct-op-id',card.id);
   setContractField('ct-client-name',cl?.nome||card.nomePais||'');
   setContractField('ct-client-cpf',cl?.cpf||'');setContractField('ct-client-sex',cl?.sexo||'');
-  setContractField('ct-child-name',_nomesCriancas(card)||card.titulo||'');
+  setContractField('ct-child-name',_nomesCriancas(card)||_nomeDoTitulo(card));
   setContractField('ct-event-type',card.tipo||'Aniversário infantil');ctAjustaNomeDoEvento();const _linkNome=document.getElementById('ct-link-nome');if(_linkNome)delete _linkNome.dataset.manual;atualizaSugestaoDoLink();
   setContractField('ct-event-date',card.dataEvento||'');
   const coverageHours=contractDefaultHours(card);
