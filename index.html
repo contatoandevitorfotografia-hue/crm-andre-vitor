@@ -2290,8 +2290,9 @@ input[type="date"]{cursor:pointer}
           </div>
           <div class="fg" id="op-parceiro-wrap" style="display:none"><label style="color:#b4d8c5">📸 Para qual fotógrafo?</label><select id="f-op-parceiroId" style="border-color:#EA7B6C;background:#1B222D;color:#E8EDF3"><option value="">Selecione o parceiro...</option></select></div>
           <div class="fg full" id="filmmaker-select-wrap" style="display:none">
-            <label>🎥 Cinegrafista (Plano Movimento)</label>
+            <label>🎥 Quem vai filmar</label>
             <div id="f-filmakerId-slot"><select id="f-filmakerId" onchange="onFilmmakerChange()"><option value="">Selecione o cinegrafista...</option></select></div>
+            <div style="font-size:11px;color:var(--muted);margin-top:3px">O cachê cadastrado da freela é descontado da parte do André.</div>
           </div>
           </div>
         </div>
@@ -2425,8 +2426,14 @@ input[type="date"]{cursor:pointer}
 
             <!-- DECOMPOSIÇÃO DE CUSTOS — Plano Memórias / Movimento INDEPENDENTES -->
             <div id="dist-breakdown-row" style="display:none;background:#1e1410;border-radius:6px;padding:10px;border:1px solid #3a2a1f;margin-bottom:8px">
-              <div style="font-size:12px;font-weight:700;color:#D9A66F;margin-bottom:8px">📊 Distribuição Independente:</div>
+              <div style="font-size:12px;font-weight:700;color:#D9A66F;margin-bottom:8px">📊 Divisão do pacote</div>
               <div style="display:flex;flex-direction:column;gap:7px;font-size:11px">
+                <!-- Plano Cores: a base dos 40% da Empresa -->
+                <div style="background:#1e1410;padding:7px;border-radius:5px;border-left:3px solid #E8C29A">
+                  <div style="color:#E8C29A;font-weight:600">📷 Plano Cores (base da Empresa)</div>
+                  <div style="font-weight:800;color:#E8C29A;font-size:13px;margin-top:3px" id="dist-bd-cores">—</div>
+                  <div id="dist-bd-cores-aviso" style="display:none;font-size:11px;color:#EA7B6C;margin-top:5px;font-weight:600">⚠️ Este pacote está sem o Valor do Plano Cores, então a Empresa fica em R$ 0. Preencha esse valor no pacote.</div>
+                </div>
                 <!-- Empresa: 40% do Plano Cores -->
                 <div style="background:#2e251c;padding:7px;border-radius:5px;border-left:3px solid #D9A66F">
                   <div style="color:#D9A66F;font-weight:600">💼 Empresa Recebe (40% Plano Cores)</div>
@@ -2439,6 +2446,12 @@ input[type="date"]{cursor:pointer}
                     <button type="button" id="btn-album-guardado" onclick="toggleAlbumGuardado()" style="flex-shrink:0;font-size:11px;font-weight:700;border-radius:20px;padding:3px 10px;cursor:pointer;border:1.5px solid #5c2a26;background:#2e1a18;color:#EA7B6C;transition:all .2s">🔒 Reservar</button>
                   </div>
                   <div style="font-weight:800;color:#EA7B6C;font-size:13px;margin-top:3px" id="dist-bd-album">—</div>
+                </div>
+                <!-- Vídeo: edição + quem filma (custo do cliente, sai da parte do André) -->
+                <div style="background:#241a2b;padding:7px;border-radius:5px;border-left:3px solid #C49BD6">
+                  <div style="color:#C49BD6;font-weight:600">🎥 Vídeo: edição + quem filma (sai da parte do André)</div>
+                  <div style="font-weight:800;color:#C49BD6;font-size:13px;margin-top:3px" id="dist-bd-video">—</div>
+                  <div style="font-size:9px;color:#8f9aaa;margin-top:2px" id="dist-bd-video-calc">—</div>
                 </div>
                 <!-- André Pessoal: Sobra -->
                 <div style="background:#1b2633;padding:7px;border-radius:5px;border-left:3px solid #83A9C9">
@@ -5930,31 +5943,38 @@ function calcDistribuicao(){
   const _detGrid=document.getElementById('dist-detail-grid');
   if(_detGrid)_detGrid.style.gridTemplateColumns=_hideEmp?'1fr 1fr':'1fr 1fr 1fr';
 
-  // ──── BREAKDOWN DE CUSTOS INDEPENDENTES (Memórias/Movimento) ────
+  // ──── DIVISÃO DO PACOTE (Memórias / Movimento / Histórias) ────
+  // Aparece sempre que houver pacote desses tipos, inclusive o composto. A base dos 40% da Empresa
+  // é o Valor do Plano Cores dos pacotes (o composto usa o dos pacotes que ele compõe).
   const _breakdownRow=document.getElementById('dist-breakdown-row');
   const _selIds2=getSelectedPacIds();
   const _selPacs2=_selIds2.map(id=>packages.find(p=>p.id===id)).filter(Boolean);
-  const _totalCores2=Math.max(0,..._selPacs2.filter(p=>p.tipoPlano==='memorias'||p.tipoPlano==='movimento'||p.tipoPlano==='historias').map(p=>p.valorCores||0));
-  const _hasMemMov=_totalCores2>0;
+  const _valorCores2=_valorCoresPacs(_selPacs2);
+  const _hasMemMov=_pacotesComComponentes(_selIds2).some(p=>p.tipoPlano==='memorias'||p.tipoPlano==='movimento'||p.tipoPlano==='historias');
 
   if(_breakdownRow){
     if(_hasMemMov&&!_isSF&&!_isFrl){
       _breakdownRow.style.display='block';
-      const _totalValor=parseFloat(document.getElementById('f-valorPlano')?.value)||0;
-      const _gastosAlbum2=gastosAlbum;
+      // Custos do pacote: vídeo (edição + quem filma) e álbum (o resto). Os dois saem da parte do André.
+      const _gVideo=gastosItensTemp.filter(g=>g.tipo==='album'&&_ehCustoVideo(g)).reduce((s,g)=>s+(+g.val||0),0);
+      const _gAlbum=gastosItensTemp.filter(g=>g.tipo==='album'&&!_ehCustoVideo(g)).reduce((s,g)=>s+(+g.val||0),0);
+      const _cinegrafista=gastosItensTemp.find(g=>g._filmmaker);
+      const _empBd=_empresaBruta(_fichaCard);
 
-      // Empresa: 40% do Plano Cores
-      const _empPct=parseFloat((_totalCores2*0.4).toFixed(2));
-      document.getElementById('dist-bd-emp-40').textContent=fm(_empresaBruta(_fichaCard));
+      document.getElementById('dist-bd-cores').textContent=fm(_valorCores2);
+      document.getElementById('dist-bd-cores-aviso').style.display=_valorCores2>0?'none':'block';
+      document.getElementById('dist-bd-emp-40').textContent=fm(_empBd);
+      document.getElementById('dist-bd-album').textContent=fm(_gAlbum);
+      document.getElementById('dist-bd-video').textContent=fm(_gVideo);
+      const _campoFilm=document.getElementById('f-filmakerId');
+      const _nomeFilm=(_campoFilm?.value==='__outro__'?(document.getElementById('f-filmakerCustom')?.value||''):(_campoFilm?.value||'')).trim();
+      document.getElementById('dist-bd-video-calc').textContent=_cinegrafista?`Quem filma: ${(_cinegrafista.desc||'').split('—')[1]?.trim()||'—'}`:_nomeFilm?`Quem filma: ${_nomeFilm} (cachê não cadastrado: nada descontado)`:'Ninguém escolhido em "Quem vai filmar"';
 
-      // Álbum: Gasto da Empresa
-      document.getElementById('dist-bd-album').textContent=fm(_gastosAlbum2);
-
-      // André Pessoal: o mesmo número da caixa principal (total − 40% do Plano Cores − álbum − desconto e transporte do André)
+      // André Pessoal: o mesmo número da caixa principal (total − desconto à vista − Empresa − álbum − vídeo − transporte do André)
       const _sobra=calcAndreShare(_fichaCard);
-      const _descAnd=_descontoAvista(_fichaCard),_transpAnd=_transporteDaFesta(_fichaCard,'pessoal'),_empAnd=_empresaBruta(_fichaCard);
+      const _descAnd=_descontoAvista(_fichaCard),_transpAnd=_transporteDaFesta(_fichaCard,'pessoal');
       document.getElementById('dist-bd-andre').textContent=fm(_sobra);
-      document.getElementById('dist-bd-andre-calc').textContent=`(${fm(+_fichaCard.valorTotal||0)}${_descAnd>0?' − '+fm(_descAnd)+' (desconto à vista)':''} − ${fm(_empAnd)} (Empresa)${_gastosAlbum2>0?' − '+fm(_gastosAlbum2)+' (álbum)':''}${_transpAnd>0?' − '+fm(_transpAnd)+' (transporte)':''} = ${fm(_sobra)})`;
+      document.getElementById('dist-bd-andre-calc').textContent=`(${fm(+_fichaCard.valorTotal||0)}${_descAnd>0?' − '+fm(_descAnd)+' (desconto à vista)':''} − ${fm(_empBd)} (Empresa)${_gAlbum>0?' − '+fm(_gAlbum)+' (álbum)':''}${_gVideo>0?' − '+fm(_gVideo)+' (vídeo)':''}${_transpAnd>0?' − '+fm(_transpAnd)+' (transporte)':''} = ${fm(_sobra)})`;
     } else {
       _breakdownRow.style.display='none';
     }
@@ -7200,6 +7220,19 @@ function _pacotesComComponentes(ids){
   ids.forEach(visita);
   return achados;
 }
+// Quem filma (Movimento/Histórias): os cinegrafistas cadastrados nos pacotes e as freelancers do
+// cadastro (com o cachê dela). Sem repetir nome. O cachê vira custo de vídeo e sai da parte do André.
+function _opcoesCinegrafista(pacs){
+  const opts=[];const nomes=new Set();
+  const add=(nome,valor,origem)=>{const n=String(nome||'').trim();if(!n||nomes.has(n))return;nomes.add(n);opts.push({nome:n,valor:+valor||0,origem});};
+  pacs.forEach(p=>(p.filmmakerOptions||[]).forEach(f=>add(f.nome,f.valor,'pacote')));
+  (freelancers||[]).forEach(f=>add(f.nome,f.valorFreela,'freela'));
+  return opts;
+}
+// Custo de vídeo do pacote: a edição e quem filma. O resto dos custos de pacote é álbum.
+function _ehCustoVideo(g){
+  return !!g._filmmaker||/^edicao(\s+de\s+video)?$/.test(_norm((g.desc||'').trim()));
+}
 // Aviso no modal: com o campo de cores vazio, o pacote usa o Plano Cores que ele compõe
 function _atualizaAvisoCores(){
   const aviso=document.getElementById('p-cores-aviso');if(!aviso)return;
@@ -7267,7 +7300,7 @@ function fillFilmmakerSelect(pacIds, selectedNome){
       || nm.includes('movimento') || nm.includes('história') || nm.includes('historia')
       || (Array.isArray(p.filmmakerOptions)&&p.filmmakerOptions.length>0);
   });
-  const allOpts=pacs.flatMap(p=>p.filmmakerOptions||[]);
+  const allOpts=_opcoesCinegrafista(pacs);
   if(!isMov){
     wrap.style.display='none';
     slot.innerHTML=`<select id="f-filmakerId" onchange="onFilmmakerChange()"><option value="">Selecione o cinegrafista...</option></select>`;
@@ -7278,7 +7311,7 @@ function fillFilmmakerSelect(pacIds, selectedNome){
     const hasSelectedInOpts=selectedNome&&allOpts.some(o=>o.nome===selectedNome);
     slot.innerHTML=`<select id="f-filmakerId" onchange="onFilmmakerChange()">`+
       `<option value="">Selecione o cinegrafista...</option>`+
-      allOpts.map(f=>`<option value="${f.nome}"${f.nome===selectedNome?' selected':''}>${f.nome} (R$ ${f.valor.toFixed(2).replace('.',',')})</option>`).join('')+
+      allOpts.map(f=>`<option value="${esc(f.nome)}"${f.nome===selectedNome?' selected':''}>${esc(f.nome)} (${f.valor>0?'R$ '+f.valor.toFixed(2).replace('.',','):'sem cachê cadastrado'})</option>`).join('')+
       `<option value="__outro__"${selectedNome&&!hasSelectedInOpts?' selected':''}>✏️ Outro (digitar nome)…</option>`+
       `</select>`+
       `<input type="text" id="f-filmakerCustom" placeholder="Digite o nome do cinegrafista" oninput="onFilmmakerCustomInput()" style="margin-top:8px;width:100%;display:${selectedNome&&!hasSelectedInOpts?'block':'none'}" value="${selectedNome&&!hasSelectedInOpts?String(selectedNome).replace(/"/g,'&quot;'):''}">`;
@@ -7297,7 +7330,7 @@ function onFilmmakerCustomInput(){
 }
 function onFilmmakerChange(){
   const _fids=getSelectedPacIds();
-  const allFilmOpts=_pacotesComComponentes(_fids).flatMap(p=>p.filmmakerOptions||[]);
+  const allFilmOpts=_opcoesCinegrafista(_pacotesComComponentes(_fids));
   const selEl=document.getElementById('f-filmakerId');
   let rawVal=selEl?.value||'';
   const customEl=document.getElementById('f-filmakerCustom');
@@ -7720,7 +7753,7 @@ function _sincronizaCinegrafista(){
   const movOpts=pacs.filter(p=>p.tipoPlano==='movimento'||p.tipoPlano==='historias').flatMap(p=>p.filmmakerOptions||[]);
   if(!nome&&movOpts.length===1)nome=movOpts[0].nome;
   if(sel?.tagName==='SELECT'&&nome&&[...sel.options].some(o=>o.value===nome))sel.value=nome;
-  const escolhido=pacs.flatMap(p=>p.filmmakerOptions||[]).find(f=>f.nome===nome);
+  const escolhido=_opcoesCinegrafista(pacs).find(f=>f.nome===nome);
   const antes=JSON.stringify(gastosItensTemp.filter(g=>g._filmmaker).map(g=>[g.desc,g.val]));
   gastosItensTemp=gastosItensTemp.filter(g=>!g._filmmaker);
   if(escolhido&&escolhido.valor>0)gastosItensTemp.push({id:uid(),desc:'Cinegrafista — '+escolhido.nome,val:escolhido.valor,tipo:'album',_filmmaker:true});
