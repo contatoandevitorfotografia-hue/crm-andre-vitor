@@ -2703,7 +2703,7 @@ input[type="date"]{cursor:pointer}
     <div class="mo-body">
       <div class="fs"><div class="g2">
         <div class="fg full"><label>Nome do Pacote *</label><input type="text" id="p-nome" placeholder="Ex: Pacote Gold, Cobertura Completa..."></div>
-        <div class="fg"><label>Preço</label><div class="mw"><input type="number" id="p-preco" placeholder="0,00" min="0" step="0.01"></div></div>
+        <div class="fg"><label>Valor final do pacote</label><div class="mw"><input type="number" id="p-preco" placeholder="Soma do que o pacote contém" min="0" step="0.01" readonly style="font-weight:700"></div></div>
         <div class="fg"><label>Duração / Cobertura</label><input type="text" id="p-duracao" placeholder="Ex: 4 horas, Evento completo..."></div>
         <div class="fg full"><label>🎨 Cor na Agenda</label>
 <input type="hidden" id="p-cor" value="#83A9C9">
@@ -2724,45 +2724,55 @@ input[type="date"]{cursor:pointer}
 <span style="font-size:12px;color:var(--muted);margin-top:4px;display:block">Clique para escolher a cor do evento na agenda</span></div>
         <div class="fg full"><label>Descrição</label><input type="text" id="p-desc" placeholder="Breve descrição do pacote..."></div>
         <div class="fg full"><label>O que inclui (1 item por linha)</label><textarea id="p-inclui" placeholder="Ex:&#10;400 fotos editadas&#10;Álbum digital&#10;Pendrive personalizado"></textarea></div>
-        <div class="fg full">
-          <label>⚙️ Tipo do Plano</label>
-          <select id="p-tipoPlano" onchange="onTipoPlanoChange()">
-            <option value="padrao">🔵 Padrão (Plano Cores)</option>
-            <option value="memorias">📚 Plano Memórias (com itens físicos)</option>
-            <option value="movimento">🎥 Plano Movimento (com cinegrafista)</option>
-            <option value="historias">✨ Plano Histórias (fotos + álbum + vídeo)</option>
-          </select>
-        </div>
-        <div class="fg full">
-          <label>🧩 Compõe estes pacotes (os gastos fixos deles entram junto)</label>
-          <div id="p-compoe-list" style="display:flex;flex-wrap:wrap;gap:8px"></div>
-        </div>
-        <div id="p-valor-cores-wrap" class="fg full" style="display:none">
-          <label>📷 Valor do Plano Cores (base para os 40% da empresa)</label>
-          <div style="display:flex;align-items:center;gap:10px">
-            <div class="mw" style="max-width:160px"><input type="number" id="p-valorCores" placeholder="Ex: 1200" step="0.01" min="0" style="font-size:15px;font-weight:700" oninput="_atualizaAvisoCores()"></div>
-            <span style="font-size:12px;color:var(--muted)">Empresa receberá sempre 40% deste valor. Vazio = usa o Plano Cores que o pacote compõe</span>
-          </div>
-          <div id="p-cores-aviso" style="display:none;font-size:12px;color:#83A9C9;margin-top:6px;font-weight:600"></div>
-        </div>
-        <div id="p-custos-memorias-wrap" class="fg full" style="display:none">
-          <label>💸 Custos Fixos — Memórias</label>
-          <div style="background:#2e1a18;padding:11px;border-radius:8px;border:1px solid #5c2a26">
-            <div id="p-custos-memorias-rows" style="display:flex;flex-direction:column;gap:7px;margin-bottom:9px"></div>
-            <button type="button" onclick="addCustoMemoriasRow('','')" style="background:#EA7B6C;color:#11151C;border:none;border-radius:6px;padding:6px 14px;font-size:12px;cursor:pointer;font-weight:700">＋ Adicionar custo</button>
-          </div>
-        </div>
-        <div id="p-custos-movimento-wrap" class="fg full" style="display:none">
-          <label>💸 Custos Fixos — Movimento</label>
-          <div style="background:#2e1a18;padding:11px;border-radius:8px;border:1px solid #5c2a26">
-            <div style="display:grid;grid-template-columns:1fr 120px;gap:7px 10px;align-items:center;margin-bottom:11px">
-              <span style="font-size:13px;color:#e78a7c;font-weight:600">✂️ Edição de Vídeo</span>
-              <div class="mw"><input type="number" id="p-cf-edicao" value="250" step="0.01" min="0"></div>
+        <div id="p-contem-box" class="fg full">
+          <label>🧩 O que este pacote contém</label>
+          <div style="display:flex;flex-direction:column;gap:9px">
+            <div style="background:#1e1410;border:1px solid #3a2a1f;border-radius:9px;padding:11px 12px">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+                <span style="font-size:13px;font-weight:700;color:#E8C29A">📷 Plano Cores <span style="font-size:11px;font-weight:600;color:var(--muted)">· sempre incluído</span></span>
+                <div class="mw" style="max-width:170px"><input type="number" id="p-valorCores" placeholder="Ex: 1200" step="0.01" min="0" style="font-size:15px;font-weight:700" oninput="_atualizaResumoPac()"></div>
+              </div>
+              <div style="font-size:11px;color:var(--muted);margin-top:5px">A Empresa recebe sempre 40% deste valor. No pacote Padrão, este é o preço do pacote.</div>
             </div>
-            <div style="font-size:11px;font-weight:700;color:#e78a7c;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">🎥 Cinegrafistas</div>
-            <div id="p-filmmaker-rows" style="display:flex;flex-direction:column;gap:7px;margin-bottom:9px"></div>
-            <button type="button" onclick="addFilmmakerRow('','')" style="background:#EA7B6C;color:#11151C;border:none;border-radius:6px;padding:6px 14px;font-size:12px;cursor:pointer;font-weight:700">＋ Adicionar cinegrafista</button>
+            <div style="background:#2e1a18;border:1px solid #5c2a26;border-radius:9px;padding:11px 12px">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:700;color:#e78a7c"><input type="checkbox" id="p-tem-album" onchange="onContemChange()" style="width:16px;height:16px;accent-color:#EA7B6C"> 📚 Álbum</label>
+              <div id="p-album-box" style="display:none;margin-top:10px">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+                  <span style="font-size:12px;color:var(--muted)">Preço do álbum para o cliente</span>
+                  <div class="mw" style="max-width:150px"><input type="number" id="p-preco-album" placeholder="0,00" step="0.01" min="0" oninput="_atualizaResumoPac()"></div>
+                </div>
+                <div style="font-size:11px;font-weight:700;color:#e78a7c;margin-bottom:7px;text-transform:uppercase;letter-spacing:.5px">Gastos do álbum</div>
+                <div id="p-custos-memorias-rows" style="display:flex;flex-direction:column;gap:7px;margin-bottom:9px"></div>
+                <button type="button" onclick="addCustoMemoriasRow('','')" style="background:#EA7B6C;color:#11151C;border:none;border-radius:6px;padding:6px 14px;font-size:12px;cursor:pointer;font-weight:700">＋ Adicionar gasto</button>
+              </div>
+            </div>
+            <div style="background:#1b2633;border:1px solid #1e2c3b;border-radius:9px;padding:11px 12px">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:700;color:#83A9C9"><input type="checkbox" id="p-tem-video" onchange="onContemChange()" style="width:16px;height:16px;accent-color:#83A9C9"> 🎥 Vídeo (com cinegrafista)</label>
+              <div id="p-video-box" style="display:none;margin-top:10px">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+                  <span style="font-size:12px;color:var(--muted)">Preço do vídeo para o cliente</span>
+                  <div class="mw" style="max-width:150px"><input type="number" id="p-preco-video" placeholder="0,00" step="0.01" min="0" oninput="_atualizaResumoPac()"></div>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+                  <span style="font-size:12px;color:var(--muted)">✂️ Edição de vídeo (custo)</span>
+                  <div class="mw" style="max-width:150px"><input type="number" id="p-cf-edicao" value="250" step="0.01" min="0" oninput="_atualizaResumoPac()"></div>
+                </div>
+                <div style="font-size:11px;font-weight:700;color:#83A9C9;margin-bottom:7px;text-transform:uppercase;letter-spacing:.5px">🎥 Cinegrafistas (a festa escolhe um)</div>
+                <div id="p-filmmaker-rows" style="display:flex;flex-direction:column;gap:7px;margin-bottom:9px"></div>
+                <button type="button" onclick="addFilmmakerRow('','')" style="background:#83A9C9;color:#11151C;border:none;border-radius:6px;padding:6px 14px;font-size:12px;cursor:pointer;font-weight:700">＋ Adicionar cinegrafista</button>
+              </div>
+            </div>
+            <div style="background:#11151C;border:1px solid var(--border);border-radius:9px;padding:11px 12px">
+              <div id="p-resumo-valor" style="font-size:13px;font-weight:700;color:var(--text)"></div>
+              <div id="p-resumo-empresa" style="font-size:11px;color:#E8C29A;margin-top:4px"></div>
+              <div id="p-resumo-gastos" style="font-size:11px;color:#e78a7c;margin-top:8px;line-height:1.6"></div>
+            </div>
           </div>
+        </div>
+        <div id="p-compoe-wrap" class="fg full" style="display:none">
+          <label>🧩 Este pacote compõe outros pacotes (formato antigo)</label>
+          <div id="p-compoe-list" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:6px">Enquanto algum estiver marcado, o conteúdo e os gastos vêm dos pacotes marcados. Desmarque todos para montar o pacote pelas opções acima.</div>
         </div>
       </div></div>
     </div>
@@ -6371,40 +6381,129 @@ function renderPac(){
     }
     return'';
   }
-  document.getElementById('pac-grid').innerHTML=packages.map(p=>`<div class="pac-card" style="border-top:4px solid ${p.cor||'#82b99b'}"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><span style="width:10px;height:10px;border-radius:50%;background:${p.cor||'#82b99b'};display:inline-block;flex-shrink:0"></span><div class="pac-name" style="margin-bottom:0">${esc(p.nome)}</div></div>${p.preco?`<div class="pac-price">${fmtMoney(p.preco)}</div>`:''}${p.duracao?`<div style="font-size:12px;color:var(--muted);margin-bottom:6px">⏱ ${esc(p.duracao)}</div>`:''}${custosBadge(p)}${p.compoe?.length?`<div style="font-size:11px;color:var(--muted);margin-bottom:6px">🧩 Compõe: ${p.compoe.map(id=>esc(packages.find(x=>x.id===id)?.nome||'(apagado)')).join(' + ')}</div>`:''}${(p.tipoPlano&&p.tipoPlano!=='padrao'&&_valorCoresPacs([p])>0)?`<div style="font-size:11px;color:var(--muted);margin-bottom:6px">📷 Plano Cores: ${fmtMoney(_valorCoresPacs([p]))}</div>`:''}${p.desc?`<div class="pac-desc">${esc(p.desc)}</div>`:''}${p.inclui?`<div class="pac-inclui">${esc(p.inclui).split('\n').map(l=>'• '+l.trim()).filter(l=>l.length>2).join('\n')}</div>`:''}<div class="pac-actions"><button class="btn btn-g btn-sm" onclick="openPacModal('${p.id}')">✏️ Editar</button><button class="btn btn-d btn-sm" onclick="qDelPac('${p.id}')">🗑️ Excluir</button></div></div>`).join('')+`<div class="pac-add-card" onclick="openPacModal(null)"><div class="pac-add-icon">📦</div><div class="pac-add-label">Adicionar novo pacote</div></div>`;
+  document.getElementById('pac-grid').innerHTML=packages.map(p=>`<div class="pac-card" style="border-top:4px solid ${p.cor||'#82b99b'}"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><span style="width:10px;height:10px;border-radius:50%;background:${p.cor||'#82b99b'};display:inline-block;flex-shrink:0"></span><div class="pac-name" style="margin-bottom:0">${esc(p.nome)}</div></div>${p.preco?`<div class="pac-price">${fmtMoney(p.preco)}</div>`:''}${p.duracao?`<div style="font-size:12px;color:var(--muted);margin-bottom:6px">⏱ ${esc(p.duracao)}</div>`:''}${custosBadge(p)}${p.compoe?.length?`<div style="font-size:11px;color:var(--muted);margin-bottom:6px">🧩 Compõe: ${p.compoe.map(id=>esc(packages.find(x=>x.id===id)?.nome||'(apagado)')).join(' + ')}</div>`:''}${_linhaPartesPac(p)}${p.desc?`<div class="pac-desc">${esc(p.desc)}</div>`:''}${p.inclui?`<div class="pac-inclui">${esc(p.inclui).split('\n').map(l=>'• '+l.trim()).filter(l=>l.length>2).join('\n')}</div>`:''}<div class="pac-actions"><button class="btn btn-g btn-sm" onclick="openPacModal('${p.id}')">✏️ Editar</button><button class="btn btn-d btn-sm" onclick="qDelPac('${p.id}')">🗑️ Excluir</button></div></div>`).join('')+`<div class="pac-add-card" onclick="openPacModal(null)"><div class="pac-add-icon">📦</div><div class="pac-add-label">Adicionar novo pacote</div></div>`;
+}
+// ── Pacote: o que ele contém ──
+// Plano Cores é sempre o valor base (a Empresa fica com 40% dele). Álbum e Vídeo são opcionais e somam no valor final.
+// O tipo do plano sai do que está marcado: nada = Padrão, álbum = Memórias, vídeo = Movimento, os dois = Histórias.
+let _pacCompoeAtual=[];
+let _resumoPacLigado=false;
+// Partes do preço de um pacote. Pacote antigo (sem preço por item): o que sobra do preço, depois do Plano Cores,
+// vai para o item que o tipo indica. No Padrão, o próprio preço é o Plano Cores.
+function _partesPrecoPacote(p){
+  const tipo=p.tipoPlano||'padrao';
+  const cores=(+p.valorCores)||(tipo==='padrao'?(+p.preco||0):0);
+  if(p.precoAlbum!=null||p.precoVideo!=null){
+    const album=+p.precoAlbum||0,video=+p.precoVideo||0;
+    return{cores,album,video,total:cores+album+video};
+  }
+  const resto=Math.max(0,(+p.preco||0)-cores);
+  const album=(tipo==='memorias')?resto:0;
+  const video=(tipo==='movimento'||tipo==='historias')?resto:0;
+  return{cores,album,video,total:cores+album+video};
+}
+// Lê o formulário do pacote como ele vai ser salvo (Plano Cores, álbum, vídeo, gastos e cinegrafistas)
+function _lerPacForm(){
+  const num=id=>parseFloat(document.getElementById(id)?.value)||0;
+  const temAlbum=!!document.getElementById('p-tem-album')?.checked;
+  const temVideo=!!document.getElementById('p-tem-video')?.checked;
+  const cores=num('p-valorCores');
+  const album=temAlbum?num('p-preco-album'):0;
+  const video=temVideo?num('p-preco-video'):0;
+  const edicao=temVideo?num('p-cf-edicao'):0;
+  const gastosAlbum=temAlbum?[...document.querySelectorAll('#p-custos-memorias-rows > div[data-cmr]')].map(row=>({desc:row.querySelector('.cmr-desc').value.trim(),valor:parseFloat(row.querySelector('.cmr-val').value)||0})).filter(g=>g.desc):[];
+  const cinegrafistas=temVideo?[...document.querySelectorAll('#p-filmmaker-rows > div[data-fmr]')].map(row=>({nome:row.querySelector('.fmr-nome').value.trim(),valor:parseFloat(row.querySelector('.fmr-val').value)||0})).filter(f=>f.nome):[];
+  const tipo=(temAlbum&&temVideo)?'historias':temAlbum?'memorias':temVideo?'movimento':'padrao';
+  return{temAlbum,temVideo,tipo,cores,album,video,total:cores+album+video,edicao,gastosAlbum,cinegrafistas};
+}
+// Mostra só o que está marcado. Pacote composto (formato antigo) mostra a lista de composição e esconde as opções
+function _mostraBlocosPac(){
+  const composto=!!document.querySelector('#p-compoe-list input:checked');
+  document.getElementById('p-album-box').style.display=document.getElementById('p-tem-album')?.checked?'block':'none';
+  document.getElementById('p-video-box').style.display=document.getElementById('p-tem-video')?.checked?'block':'none';
+  document.getElementById('p-contem-box').style.display=composto?'none':'';
+  document.getElementById('p-compoe-wrap').style.display=_pacCompoeAtual.length?'':'none';
+  document.getElementById('p-preco').readOnly=!composto;
+}
+// Valor final e descrição dos gastos, sempre a partir do que está marcado
+function _atualizaResumoPac(){
+  if(document.querySelector('#p-compoe-list input:checked'))return;
+  const f=_lerPacForm();
+  const precoEl=document.getElementById('p-preco');if(precoEl)precoEl.value=f.total?f.total.toFixed(2):'';
+  const partes=[`Plano Cores ${fmtMoney(f.cores)}`];
+  if(f.temAlbum)partes.push(`Álbum ${fmtMoney(f.album)}`);
+  if(f.temVideo)partes.push(`Vídeo ${fmtMoney(f.video)}`);
+  document.getElementById('p-resumo-valor').textContent=`${partes.join(' + ')} = valor final ${fmtMoney(f.total)}`;
+  document.getElementById('p-resumo-empresa').textContent=`💼 Empresa recebe ${fmtMoney(f.cores*0.4)} (40% do Plano Cores)`;
+  const linhas=[];
+  if(f.temAlbum){
+    const soma=f.gastosAlbum.reduce((t,g)=>t+g.valor,0);
+    const itens=f.gastosAlbum.map(g=>`${esc(g.desc)} ${fmtMoney(g.valor)}`).join(' · ');
+    linhas.push(`📚 Álbum: ${itens||'sem gastos'}${f.gastosAlbum.length?` = ${fmtMoney(soma)}`:''}`);
+  }
+  if(f.temVideo){
+    const cin=f.cinegrafistas.map(c=>`${esc(c.nome)} ${fmtMoney(c.valor)}`).join(' / ');
+    linhas.push(`🎥 Vídeo: edição ${fmtMoney(f.edicao)}${cin?` · cinegrafistas: ${cin} (a festa escolhe um)`:''}`);
+  }
+  document.getElementById('p-resumo-gastos').innerHTML=linhas.length?linhas.join('<br>'):'Sem gastos fixos neste pacote.';
+}
+function onContemChange(){_mostraBlocosPac();_atualizaResumoPac();}
+function onCompoeChange(){_mostraBlocosPac();_atualizaResumoPac();}
+// O resumo acompanha tudo que é digitado no modal, inclusive as linhas de gastos e de cinegrafistas
+function _ligaResumoPac(){
+  if(_resumoPacLigado)return;_resumoPacLigado=true;
+  document.getElementById('mo-pac').addEventListener('input',()=>_atualizaResumoPac());
+}
+// Linha de preço no card do pacote: Plano Cores + Álbum + Vídeo
+function _linhaPartesPac(p){
+  if((p.compoe||[]).length){
+    return _valorCoresPacs([p])>0?`<div style="font-size:11px;color:var(--muted);margin-bottom:6px">📷 Plano Cores: ${fmtMoney(_valorCoresPacs([p]))} (dos pacotes que compõe)</div>`:'';
+  }
+  if(!p.tipoPlano||p.tipoPlano==='padrao')return'';
+  const x=_partesPrecoPacote(p);
+  const partes=[`📷 Plano Cores ${fmtMoney(x.cores)}`];
+  if(p.tipoPlano==='memorias'||p.tipoPlano==='historias')partes.push(`📚 Álbum ${fmtMoney(x.album)}`);
+  if(p.tipoPlano==='movimento'||p.tipoPlano==='historias')partes.push(`🎥 Vídeo ${fmtMoney(x.video)}`);
+  return`<div style="font-size:11px;color:var(--muted);margin-bottom:6px">${partes.join(' + ')}</div>`;
 }
 function openPacModal(pacId){
   editingPacId=pacId;const pac=pacId?packages.find(p=>p.id===pacId):null;
   document.getElementById('mo-pac-title').textContent=pac?'✏️ Editar Pacote':'📦 Novo Pacote';
   document.getElementById('btn-del-pac').style.display=pac?'inline-flex':'none';
-  document.getElementById('p-nome').value=pac?.nome||'';document.getElementById('p-preco').value=pac?.preco||'';
+  document.getElementById('p-nome').value=pac?.nome||'';
   document.getElementById('p-duracao').value=pac?.duracao||'';
+  // Valor final: pacote que compõe outros mostra o preço salvo; os demais recebem a soma no fim da abertura
+  document.getElementById('p-preco').value=pac?.preco||'';
   const PAL=['#83A9C9','#82B99B','#EA7B6C','#E0877A','#A98BE0','#b9737a','#5f8fbf','#E0877A','#82B99B','#82B99B','#A98BE0','#E0607A'];
   const usedCors=packages.filter(p=>p.id!==editingPacId).map(p=>p.cor);
   const freeCor=PAL.find(c=>!usedCors.includes(c))||PAL[packages.length%PAL.length];
   const selectedCor=pac?.cor||(editingPacId?'#83A9C9':freeCor);
   document.getElementById('p-cor').value=selectedCor;
-  document.querySelectorAll('.pac-swatch').forEach(s=>{s.classList.toggle('pac-swatch-sel',s.dataset.cor===selectedCor)});document.getElementById('p-desc').value=pac?.desc||'';document.getElementById('p-inclui').value=pac?.inclui||'';
-  // Tipo do plano e custos fixos
-  const tipoPlano=pac?.tipoPlano||'padrao';
-  document.getElementById('p-tipoPlano').value=tipoPlano;
-  document.getElementById('p-valorCores').value=pac?.valorCores||'';
-  renderCompoeChecks(pac?.compoe||[]);
+  document.querySelectorAll('.pac-swatch').forEach(s=>{s.classList.toggle('pac-swatch-sel',s.dataset.cor===selectedCor)});
+  document.getElementById('p-desc').value=pac?.desc||'';
+  document.getElementById('p-inclui').value=pac?.inclui||'';
+  // Conteúdo: Plano Cores sempre; álbum e vídeo conforme o tipo do pacote salvo
+  const tipo=pac?.tipoPlano||'padrao';
+  const composto=(pac?.compoe||[]).length>0;
+  const x=pac?_partesPrecoPacote(pac):{cores:0,album:0,video:0};
+  document.getElementById('p-valorCores').value=pac?((composto?pac.valorCores:x.cores)||''):'';
+  document.getElementById('p-tem-album').checked=(tipo==='memorias'||tipo==='historias');
+  document.getElementById('p-tem-video').checked=(tipo==='movimento'||tipo==='historias');
+  document.getElementById('p-preco-album').value=(pac&&document.getElementById('p-tem-album').checked)?(x.album||''):'';
+  document.getElementById('p-preco-video').value=(pac&&document.getElementById('p-tem-video').checked)?(x.video||''):'';
   const cfList=pac?.custosFixos||[];
   document.getElementById('p-cf-edicao').value=cfList.find(c=>c.desc==='Edição')?.valor??250;
   document.getElementById('p-custos-memorias-rows').innerHTML='';
   const memRows=cfList.filter(c=>c.desc!=='Edição');
-  if(memRows.length){
-    memRows.forEach(c=>addCustoMemoriasRow(c.desc,c.valor));
-  }else{
-    addCustoMemoriasRow('Impressão',379);
-    addCustoMemoriasRow('Estojo',112);
-    addCustoMemoriasRow('Ellem (capa)',75);
-  }
-  // Filmmaker rows
+  if(memRows.length)memRows.forEach(c=>addCustoMemoriasRow(c.desc,c.valor));
+  else if(!pac){addCustoMemoriasRow('Impressão',379);addCustoMemoriasRow('Estojo',112);addCustoMemoriasRow('Ellem (capa)',75);}
   document.getElementById('p-filmmaker-rows').innerHTML='';
   (pac?.filmmakerOptions||[]).forEach(f=>addFilmmakerRow(f.nome,f.valor));
-  onTipoPlanoChange();
+  // Pacote composto (formato antigo): a lista de composição fica disponível para mudar
+  _pacCompoeAtual=(pac?.compoe||[]).filter(id=>id!==pacId);
+  renderCompoeChecks(_pacCompoeAtual);
+  _ligaResumoPac();
+  _mostraBlocosPac();_atualizaResumoPac();
   document.getElementById('mo-pac').classList.remove('hidden');document.getElementById('p-nome').focus();
 }
 document.addEventListener('click',function(e){
@@ -6416,30 +6515,22 @@ document.addEventListener('click',function(e){
 });
 function savePac(){
   const nome=document.getElementById('p-nome').value.trim();if(!nome){toast('⚠️ Informe o nome do pacote!','orange');return}
-  const tipoPlano=document.getElementById('p-tipoPlano').value||'padrao';
-  let custosFixos=[];let filmmakerOptions=[];
-  if(tipoPlano==='memorias'||tipoPlano==='historias'){
-    document.querySelectorAll('#p-custos-memorias-rows > div[data-cmr]').forEach(row=>{
-      const d=row.querySelector('.cmr-desc').value.trim();
-      const v=parseFloat(row.querySelector('.cmr-val').value)||0;
-      if(d)custosFixos.push({desc:d,valor:v});
-    });
-  }
-  if(tipoPlano==='movimento'||tipoPlano==='historias'){
-    custosFixos=custosFixos.concat([{desc:'Edição',valor:parseFloat(document.getElementById('p-cf-edicao').value)||0}]);
-    document.querySelectorAll('#p-filmmaker-rows > div[data-fmr]').forEach(row=>{
-      const n=row.querySelector('.fmr-nome').value.trim();
-      const v=parseFloat(row.querySelector('.fmr-val').value)||0;
-      if(n)filmmakerOptions.push({nome:n,valor:v});
-    });
-  }
   const compoe=[...document.querySelectorAll('#p-compoe-list input:checked')].map(c=>c.value).filter(id=>id!==editingPacId);
-  if(compoe.length){custosFixos=[];filmmakerOptions=[];}
-  const valorCores=parseFloat(document.getElementById('p-valorCores').value)||0;
-  const data={id:editingPacId||uid(),nome,preco:parseFloat(document.getElementById('p-preco').value)||0,duracao:document.getElementById('p-duracao').value.trim(),cor:document.getElementById('p-cor').value||'#83A9C9',desc:document.getElementById('p-desc').value.trim(),inclui:document.getElementById('p-inclui').value.trim(),tipoPlano,valorCores,custosFixos,filmmakerOptions,criadoEm:editingPacId?packages.find(p=>p.id===editingPacId)?.criadoEm||Date.now():Date.now()};
-  data.compoe=compoe;
-  // Pacote composto precisa do Valor do Plano Cores (base dos 40% da empresa): sem tipo, vira Histórias
-  if(compoe.length&&data.tipoPlano==='padrao')data.tipoPlano='historias';
+  const antigo=editingPacId?packages.find(p=>p.id===editingPacId):null;
+  const f=_lerPacForm();
+  const base={id:editingPacId||uid(),nome,duracao:document.getElementById('p-duracao').value.trim(),cor:document.getElementById('p-cor').value||'#83A9C9',desc:document.getElementById('p-desc').value.trim(),inclui:document.getElementById('p-inclui').value.trim(),criadoEm:antigo?.criadoEm||Date.now()};
+  let data;
+  if(compoe.length){
+    // Pacote que compõe outros (formato antigo): o conteúdo e os gastos vêm dos pacotes marcados
+    const tipoAntigo=antigo?.tipoPlano||'padrao';
+    const precos=(antigo&&antigo.precoAlbum!=null)?{precoAlbum:antigo.precoAlbum,precoVideo:antigo.precoVideo}:{};
+    data={...base,...precos,preco:parseFloat(document.getElementById('p-preco').value)||antigo?.preco||0,tipoPlano:tipoAntigo==='padrao'?'historias':tipoAntigo,valorCores:f.cores,custosFixos:[],filmmakerOptions:[],compoe};
+  }else{
+    if(f.cores<=0){toast('⚠️ Informe o valor do Plano Cores: todo pacote tem o Plano Cores','orange');return}
+    const custosFixos=f.gastosAlbum.map(g=>({desc:g.desc,valor:g.valor}));
+    if(f.temVideo)custosFixos.push({desc:'Edição',valor:f.edicao});
+    data={...base,precoAlbum:f.album,precoVideo:f.video,preco:f.total,tipoPlano:f.tipo,valorCores:f.cores,custosFixos,filmmakerOptions:f.cinegrafistas.map(c=>({nome:c.nome,valor:c.valor})),compoe:[]};
+  }
   if(editingPacId){const i=packages.findIndex(p=>p.id===editingPacId);if(i!==-1)packages[i]=data;else packages.push(data)}else packages.push(data);
   savPac();closeMo('mo-pac');try{renderPac();}catch(err){console.error(err);}toast('📦 Pacote salvo!','green');
 }
@@ -7233,19 +7324,10 @@ function _opcoesCinegrafista(pacs){
 function _ehCustoVideo(g){
   return !!g._filmmaker||/^edicao(\s+de\s+video)?$/.test(_norm((g.desc||'').trim()));
 }
-// Aviso no modal: com o campo de cores vazio, o pacote usa o Plano Cores que ele compõe
-function _atualizaAvisoCores(){
-  const aviso=document.getElementById('p-cores-aviso');if(!aviso)return;
-  const digitado=parseFloat(document.getElementById('p-valorCores')?.value)||0;
-  const compostos=[...document.querySelectorAll('#p-compoe-list input:checked')].map(c=>packages.find(p=>p.id===c.value)).filter(Boolean);
-  const valor=!digitado&&compostos.length?_valorCoresPacs(compostos):0;
-  aviso.style.display=valor>0?'':'none';
-  aviso.textContent=valor>0?`Usando o Plano Cores composto: ${fmtMoney(valor)}. Digite um valor acima para substituir.`:'';
-}
 function renderCompoeChecks(sel){
   const box=document.getElementById('p-compoe-list');if(!box)return;
   const outros=packages.filter(p=>p.id!==editingPacId);
-  box.innerHTML=outros.length?outros.map(p=>`<label style="display:flex;align-items:center;gap:5px;font-size:13px;cursor:pointer;background:#1b2330;border:1px solid var(--border);border-radius:20px;padding:4px 10px"><input type="checkbox" value="${p.id}"${sel.includes(p.id)?' checked':''} onchange="onTipoPlanoChange()"> ${esc(p.nome)}</label>`).join(''):'<span style="font-size:12px;color:var(--muted)">Cadastre outros pacotes para poder compor.</span>';
+  box.innerHTML=outros.length?outros.map(p=>`<label style="display:flex;align-items:center;gap:5px;font-size:13px;cursor:pointer;background:#1b2330;border:1px solid var(--border);border-radius:20px;padding:4px 10px"><input type="checkbox" value="${p.id}"${sel.includes(p.id)?' checked':''} onchange="onCompoeChange()"> ${esc(p.nome)}</label>`).join(''):'<span style="font-size:12px;color:var(--muted)">Cadastre outros pacotes para poder compor.</span>';
 }
 function isMovimento(){
   const ids=getSelectedPacIds();
@@ -7256,36 +7338,23 @@ function isMovimento(){
   if(pacId){const p=packages.find(x=>x.id===pacId);if(p&&(p.nome.toLowerCase().includes('movimento')||p.tipoPlano==='movimento'||p.tipoPlano==='historias'))return true;}
   return custom.includes('movimento');
 }
-// ── Tipo do plano: toggle custos no modal de pacote ──
-function onTipoPlanoChange(){
-  const tipo=document.getElementById('p-tipoPlano').value;
-  const hasCores=tipo==='memorias'||tipo==='movimento'||tipo==='historias';
-  const temCompoe=!!document.querySelector('#p-compoe-list input:checked');
-  document.getElementById('p-valor-cores-wrap').style.display=hasCores||temCompoe?'':'none';
-  document.getElementById('p-custos-memorias-wrap').style.display=tipo==='memorias'||tipo==='historias'?'':'none';
-  document.getElementById('p-custos-movimento-wrap').style.display=tipo==='movimento'||tipo==='historias'?'':'none';
-  // Pacote composto não tem custos próprios: eles vêm dos pacotes que ele compõe
-  if(document.querySelector('#p-compoe-list input:checked')){
-    document.getElementById('p-custos-memorias-wrap').style.display='none';
-    document.getElementById('p-custos-movimento-wrap').style.display='none';
-  }
-  _atualizaAvisoCores();
-}
 // ── Adicionar linha de cinegrafista no modal de pacote ──
 function addCustoMemoriasRow(desc,valor){
   const row=document.createElement('div');
   row.setAttribute('data-cmr','1');
   row.style.cssText='display:flex;gap:6px;align-items:center';
-  row.innerHTML=`<input type="text" placeholder="Descrição (ex: Impressão)" value="${(desc||'').replace(/"/g,'&quot;')}" style="flex:1;border:1.5px solid #5c2a26;border-radius:6px;padding:6px 9px;font-size:13px;font-family:Montserrat,sans-serif" class="cmr-desc"><div class="mw" style="width:110px"><input type="number" placeholder="R$" value="${valor||''}" min="0" step="0.01" style="border-color:#5c2a26" class="cmr-val"></div><button type="button" onclick="this.parentElement.remove()" style="background:#2E1A18;color:#EA7B6C;border:none;border-radius:6px;padding:5px 10px;font:700 14px sans-serif;cursor:pointer;flex-shrink:0">✕</button>`;
+  row.innerHTML=`<input type="text" placeholder="Descrição (ex: Impressão)" value="${(desc||'').replace(/"/g,'&quot;')}" style="flex:1;border:1.5px solid #5c2a26;border-radius:6px;padding:6px 9px;font-size:13px;font-family:Montserrat,sans-serif" class="cmr-desc"><div class="mw" style="width:110px"><input type="number" placeholder="R$" value="${valor||''}" min="0" step="0.01" style="border-color:#5c2a26" class="cmr-val"></div><button type="button" onclick="this.parentElement.remove();_atualizaResumoPac()" style="background:#2E1A18;color:#EA7B6C;border:none;border-radius:6px;padding:5px 10px;font:700 14px sans-serif;cursor:pointer;flex-shrink:0">✕</button>`;
   document.getElementById('p-custos-memorias-rows').appendChild(row);
+  _atualizaResumoPac();
 }
 function addFilmmakerRow(nome,valor){
   const id='fmr_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);
   const row=document.createElement('div');
   row.setAttribute('data-fmr','1');
   row.style.cssText='display:flex;gap:6px;align-items:center';
-  row.innerHTML=`<input type="text" placeholder="Nome (ex: Tati)" value="${(nome||'').replace(/"/g,'&quot;')}" style="flex:1;border:1.5px solid #5c2a26;border-radius:6px;padding:6px 9px;font-size:13px;font-family:Montserrat,sans-serif" class="fmr-nome"><div class="mw" style="width:110px"><input type="number" placeholder="R$" value="${valor||''}" min="0" step="0.01" style="border-color:#5c2a26" class="fmr-val"></div><button type="button" onclick="this.parentElement.remove()" style="background:#2E1A18;color:#EA7B6C;border:none;border-radius:6px;padding:5px 10px;font:700 14px sans-serif;cursor:pointer;flex-shrink:0">✕</button>`;
+  row.innerHTML=`<input type="text" placeholder="Nome (ex: Tati)" value="${(nome||'').replace(/"/g,'&quot;')}" style="flex:1;border:1.5px solid #5c2a26;border-radius:6px;padding:6px 9px;font-size:13px;font-family:Montserrat,sans-serif" class="fmr-nome"><div class="mw" style="width:110px"><input type="number" placeholder="R$" value="${valor||''}" min="0" step="0.01" style="border-color:#5c2a26" class="fmr-val"></div><button type="button" onclick="this.parentElement.remove();_atualizaResumoPac()" style="background:#2E1A18;color:#EA7B6C;border:none;border-radius:6px;padding:5px 10px;font:700 14px sans-serif;cursor:pointer;flex-shrink:0">✕</button>`;
   document.getElementById('p-filmmaker-rows').appendChild(row);
+  _atualizaResumoPac();
 }
 // ── Preenche dropdown de cinegrafistas no modal de job ──
 function fillFilmmakerSelect(pacIds, selectedNome){
