@@ -2738,8 +2738,8 @@ input[type="date"]{cursor:pointer}
             <div style="background:#11151C;border:1px solid var(--border);border-radius:9px;padding:11px 12px">
               <div id="p-resumo-valor" style="font-size:13px;font-weight:700;color:var(--text)"></div>
               <div id="p-resumo-empresa" style="font-size:11px;color:#E8C29A;margin-top:4px"></div>
-              <div id="p-resumo-andre" style="font-size:11px;color:#83A9C9;margin-top:4px"></div>
               <div id="p-resumo-gastos" style="font-size:11px;color:#e78a7c;margin-top:8px;line-height:1.6"></div>
+              <div id="p-resumo-andre" style="font-size:11px;color:#83A9C9;margin-top:4px"></div>
               <div id="p-resumo-alerta" style="display:none;font-size:12px;color:#EA7B6C;font-weight:600;margin-top:8px"></div>
             </div>
           </div>
@@ -6401,21 +6401,39 @@ function _mostraBlocosPac(){
 function _atualizaResumoPac(){
   if(document.querySelector('#p-compoe-list input:checked'))return;
   const f=_lerPacForm();
+  const albumCustos=f.gastosAlbum.reduce((t,g)=>t+g.valor,0);
+  const edicao=f.temVideo?f.edicao:0;
   document.getElementById('p-resumo-valor').textContent=`Valor do plano ${fmtMoney(f.total)}`+(f.temExtra?` · Plano Cores ${fmtMoney(f.cores)}`:'');
   document.getElementById('p-resumo-empresa').textContent=`💼 Empresa recebe ${fmtMoney(f.cores*0.4)} (40% do Plano Cores)`;
-  document.getElementById('p-resumo-andre').textContent=`👤 André recebe ${fmtMoney(f.cores*0.6)} (60% do Plano Cores)`;
+  // Custos: todos os gastos do álbum e do vídeo
   const linhas=[];
   if(f.temAlbum){
-    const soma=f.gastosAlbum.reduce((t,g)=>t+g.valor,0);
     const itens=f.gastosAlbum.map(g=>`${esc(g.desc)} ${fmtMoney(g.valor)}`).join(' · ');
-    linhas.push(`📚 Álbum: ${itens||'sem gastos'}${f.gastosAlbum.length?` = ${fmtMoney(soma)}`:''}`);
+    linhas.push(`📚 Álbum: ${itens||'sem gastos'}${f.gastosAlbum.length?` = ${fmtMoney(albumCustos)}`:''}`);
   }
   if(f.temVideo){
     const cin=f.cinegrafistas.map(c=>`${esc(c.nome)} ${fmtMoney(c.valor)}`).join(' / ');
-    linhas.push(`🎥 Vídeo: edição ${fmtMoney(f.edicao)}${cin?` · cinegrafistas: ${cin} (a festa escolhe um)`:''}`);
+    linhas.push(`🎥 Vídeo: edição ${fmtMoney(f.edicao)} · ${cin?`cinegrafistas: ${cin} (a festa escolhe um)`:'sem cinegrafista cadastrado'}`);
   }
   document.getElementById('p-resumo-gastos').innerHTML=linhas.length?linhas.join('<br>'):'Sem custos neste plano.';
-  const problema=_problemaPac(f);
+  // O que o André recebe: 60% do Plano Cores + a sobra do plano. Com cinegrafistas, uma conta por opção.
+  const sobraAntesDeQuemFilma=f.total-f.cores-albumCustos-edicao;
+  const opcoes=(f.temVideo&&f.cinegrafistas.length)?f.cinegrafistas:[null];
+  let sobraNegativa=false;
+  const contas=opcoes.map(op=>{
+    const sobra=sobraAntesDeQuemFilma-(op?op.valor:0);
+    if(sobra<0)sobraNegativa=true;
+    const andre=f.cores*0.6+sobra;
+    const conta=[fmtMoney(f.total)];
+    if(op)conta.push(`− ${fmtMoney(op.valor)} (${esc(op.nome)})`);
+    if(edicao>0)conta.push(`− ${fmtMoney(edicao)} (edição)`);
+    if(albumCustos>0)conta.push(`− ${fmtMoney(albumCustos)} (álbum)`);
+    conta.push(`− ${fmtMoney(f.cores*0.4)} (40% da Empresa)`);
+    const divisao=f.temExtra?`<div style="font-size:11px;color:var(--muted)">= ${fmtMoney(f.cores*0.6)} (60% do Plano Cores) + ${fmtMoney(sobra)} (sobra do plano)</div>`:'';
+    return `<div style="margin-top:9px;padding-top:8px;border-top:1px solid #1e2c3b"><div style="font-size:12px;font-weight:700;color:#83A9C9">👤 André${op?` com ${esc(op.nome)}`:''}: ${fmtMoney(andre)}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">= ${conta.join(' ')}</div>${divisao}</div>`;
+  });
+  document.getElementById('p-resumo-andre').innerHTML=contas.join('');
+  const problema=_problemaPac(f)||(sobraNegativa?'Os custos passam da sobra do plano: confira os valores.':'');
   const alerta=document.getElementById('p-resumo-alerta');
   alerta.style.display=problema?'block':'none';
   alerta.textContent=problema;
