@@ -2708,6 +2708,7 @@ input[type="date"]{cursor:pointer}
         <div id="p-contem-box" class="fg full">
           <label>🧩 O que este plano tem</label>
           <div style="display:flex;flex-direction:column;gap:9px">
+            <div id="p-convertido" style="display:none;font-size:12px;color:#83A9C9;background:#1b2633;border:1px solid #1e2c3b;border-radius:9px;padding:9px 12px;margin-bottom:9px"></div>
             <div id="p-cores-box" style="display:none;background:#1e1410;border:1px solid #3a2a1f;border-radius:9px;padding:11px 12px">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
                 <span style="font-size:13px;font-weight:700;color:#E8C29A">📷 Plano Cores <span style="font-size:11px;font-weight:600;color:var(--muted)">· parte do valor do plano que são fotos</span></span>
@@ -2743,11 +2744,6 @@ input[type="date"]{cursor:pointer}
               <div id="p-resumo-alerta" style="display:none;font-size:12px;color:#EA7B6C;font-weight:600;margin-top:8px"></div>
             </div>
           </div>
-        </div>
-        <div id="p-compoe-wrap" class="fg full" style="display:none">
-          <label>🧩 Este pacote compõe outros pacotes (formato antigo)</label>
-          <div id="p-compoe-list" style="display:flex;flex-wrap:wrap;gap:8px"></div>
-          <div style="font-size:11px;color:var(--muted);margin-top:6px">Enquanto algum estiver marcado, o conteúdo e os gastos vêm dos pacotes marcados. Desmarque todos para montar o pacote pelas opções acima.</div>
         </div>
       </div></div>
     </div>
@@ -6362,8 +6358,24 @@ function renderPac(){
 // O valor do plano é o preço para o cliente (um campo só). Dentro dele, o Plano Cores é a parte que são fotos:
 // a Empresa fica com 40% dele. Álbum e Vídeo trazem só os custos (gastos) de cada um.
 // O tipo sai do que está marcado: nada = Padrão, álbum = Memórias, vídeo = Movimento, os dois = Histórias.
-let _pacCompoeAtual=[];
 let _resumoPacLigado=false;
+// Plano montado com outros planos (formato antigo): traz as partes deles, com os mesmos números que a festa já usa.
+// Plano Cores: o do próprio plano, ou o maior das partes. Custos e cinegrafistas: os das partes.
+function _partesDeComposto(pac){
+  const partes=_pacotesComComponentes(pac.compoe||[]).filter(p=>p.id!==pac.id);
+  const custos=partes.flatMap(p=>p.custosFixos||[]);
+  const edicao=custos.filter(c=>c.desc==='Edição').reduce((t,c)=>t+(+c.valor||0),0);
+  const outros=custos.filter(c=>c.desc!=='Edição').map(c=>({desc:c.desc,valor:+c.valor||0}));
+  const nomes=new Set();
+  const cinegrafistas=partes.flatMap(p=>p.filmmakerOptions||[]).filter(f=>{if(!f.nome||nomes.has(f.nome))return false;nomes.add(f.nome);return true;}).map(f=>({nome:f.nome,valor:+f.valor||0}));
+  return{
+    partes:partes.map(p=>p.nome),
+    cores:(+pac.valorCores)||_valorCoresPacs(partes),
+    album:outros.length>0||partes.some(p=>p.tipoPlano==='memorias'||p.tipoPlano==='historias'),
+    video:edicao>0||cinegrafistas.length>0||partes.some(p=>p.tipoPlano==='movimento'||p.tipoPlano==='historias'),
+    edicao,outros,cinegrafistas
+  };
+}
 // Lê o formulário: valor do plano, Plano Cores, gastos e cinegrafistas
 function _lerPacForm(){
   const num=id=>parseFloat(document.getElementById(id)?.value)||0;
@@ -6386,20 +6398,16 @@ function _problemaPac(f){
   if(f.cores>f.total)return'O Plano Cores não pode ser maior que o valor do plano.';
   return'';
 }
-// Mostra só o que está marcado. Plano composto (formato antigo) mostra a lista de composição e esconde as opções
+// Mostra só o que está marcado
 function _mostraBlocosPac(){
-  const composto=!!document.querySelector('#p-compoe-list input:checked');
   const temAlbum=!!document.getElementById('p-tem-album')?.checked;
   const temVideo=!!document.getElementById('p-tem-video')?.checked;
-  document.getElementById('p-cores-box').style.display=(!composto&&(temAlbum||temVideo))?'':'none';
+  document.getElementById('p-cores-box').style.display=(temAlbum||temVideo)?'':'none';
   document.getElementById('p-album-box').style.display=temAlbum?'block':'none';
   document.getElementById('p-video-box').style.display=temVideo?'block':'none';
-  document.getElementById('p-contem-box').style.display=composto?'none':'';
-  document.getElementById('p-compoe-wrap').style.display=_pacCompoeAtual.length?'':'none';
 }
-// Resumo: valor do plano, parte da Empresa e do André, custos, e o que falta para salvar
+// Resumo: valor do plano, parte da Empresa, custos e o que o André recebe (uma conta por cinegrafista)
 function _atualizaResumoPac(){
-  if(document.querySelector('#p-compoe-list input:checked'))return;
   const f=_lerPacForm();
   const albumCustos=f.gastosAlbum.reduce((t,g)=>t+g.valor,0);
   const edicao=f.temVideo?f.edicao:0;
@@ -6439,7 +6447,6 @@ function _atualizaResumoPac(){
   alerta.textContent=problema;
 }
 function onContemChange(){_mostraBlocosPac();_atualizaResumoPac();}
-function onCompoeChange(){_mostraBlocosPac();_atualizaResumoPac();}
 // O resumo acompanha tudo que é digitado no modal, inclusive as linhas de gastos e de cinegrafistas
 function _ligaResumoPac(){
   if(_resumoPacLigado)return;_resumoPacLigado=true;
@@ -6464,46 +6471,45 @@ function openPacModal(pacId){
   const freeCor=PAL.find(c=>!usedCors.includes(c))||PAL[packages.length%PAL.length];
   document.getElementById('p-cor').value=pac?.cor||(editingPacId?'#83A9C9':freeCor);
   document.getElementById('p-inclui').value=pac?.inclui||'';
-  const tipo=pac?.tipoPlano||'padrao';
-  const composto=(pac?.compoe||[]).length>0;
-  // Valor do plano e Plano Cores como foram salvos (no Padrão antigo, o preço é o Plano Cores)
   document.getElementById('p-preco').value=pac?.preco||'';
-  document.getElementById('p-valorCores').value=!pac?'':composto?(pac.valorCores||''):(pac.valorCores||(tipo==='padrao'?pac.preco:'')||'');
-  document.getElementById('p-tem-album').checked=(tipo==='memorias'||tipo==='historias');
-  document.getElementById('p-tem-video').checked=(tipo==='movimento'||tipo==='historias');
+  const tipo=pac?.tipoPlano||'padrao';
   const cfList=pac?.custosFixos||[];
-  document.getElementById('p-cf-edicao').value=cfList.find(c=>c.desc==='Edição')?.valor??250;
+  // Plano montado com outros: abre com as partes deles. Os demais: com o que está salvo no plano.
+  const comp=(pac&&(pac.compoe||[]).length)?_partesDeComposto(pac):null;
+  const pronto=comp||{
+    cores:(+pac?.valorCores)||(tipo==='padrao'?(+pac?.preco||0):0),
+    album:tipo==='memorias'||tipo==='historias',
+    video:tipo==='movimento'||tipo==='historias',
+    edicao:cfList.find(c=>c.desc==='Edição')?.valor??250,
+    outros:cfList.filter(c=>c.desc!=='Edição'),
+    cinegrafistas:(pac?.filmmakerOptions||[]).map(f=>({nome:f.nome,valor:f.valor})),
+  };
+  document.getElementById('p-valorCores').value=pronto.cores||'';
+  document.getElementById('p-tem-album').checked=!!pronto.album;
+  document.getElementById('p-tem-video').checked=!!pronto.video;
+  document.getElementById('p-cf-edicao').value=pronto.edicao;
   document.getElementById('p-custos-memorias-rows').innerHTML='';
-  const memRows=cfList.filter(c=>c.desc!=='Edição');
-  if(memRows.length)memRows.forEach(c=>addCustoMemoriasRow(c.desc,c.valor));
+  if(pronto.outros.length)pronto.outros.forEach(c=>addCustoMemoriasRow(c.desc,c.valor));
   else if(!pac){addCustoMemoriasRow('Impressão',379);addCustoMemoriasRow('Estojo',112);addCustoMemoriasRow('Ellem (capa)',75);}
   document.getElementById('p-filmmaker-rows').innerHTML='';
-  (pac?.filmmakerOptions||[]).forEach(f=>addFilmmakerRow(f.nome,f.valor));
-  // Plano que compõe outros (formato antigo): a lista de composição fica disponível para mudar
-  _pacCompoeAtual=(pac?.compoe||[]).filter(id=>id!==pacId);
-  renderCompoeChecks(_pacCompoeAtual);
+  pronto.cinegrafistas.forEach(f=>addFilmmakerRow(f.nome,f.valor));
+  // Aviso do plano montado com outros: ao salvar, ele vira um plano por partes
+  const aviso=document.getElementById('p-convertido');
+  aviso.style.display=comp?'block':'none';
+  if(comp)aviso.textContent=`Este plano era montado com: ${comp.partes.join(' + ')}. As partes já estão preenchidas abaixo. Ao salvar, ele vira um plano por partes.`;
   _ligaResumoPac();
   _mostraBlocosPac();_atualizaResumoPac();
   document.getElementById('mo-pac').classList.remove('hidden');document.getElementById('p-nome').focus();
 }
 function savePac(){
   const nome=document.getElementById('p-nome').value.trim();if(!nome){toast('⚠️ Informe o nome do pacote!','orange');return}
-  const compoe=[...document.querySelectorAll('#p-compoe-list input:checked')].map(c=>c.value).filter(id=>id!==editingPacId);
   const antigo=editingPacId?packages.find(p=>p.id===editingPacId):null;
-  const base={id:editingPacId||uid(),nome,duracao:document.getElementById('p-duracao').value.trim(),cor:document.getElementById('p-cor').value||'#83A9C9',desc:antigo?.desc||'',inclui:document.getElementById('p-inclui').value.trim(),criadoEm:antigo?.criadoEm||Date.now()};
-  let data;
-  if(compoe.length){
-    // Plano que compõe outros (formato antigo): o conteúdo e os gastos vêm dos pacotes marcados
-    const tipoAntigo=antigo?.tipoPlano||'padrao';
-    data={...base,preco:parseFloat(document.getElementById('p-preco').value)||antigo?.preco||0,tipoPlano:tipoAntigo==='padrao'?'historias':tipoAntigo,valorCores:parseFloat(document.getElementById('p-valorCores').value)||0,custosFixos:[],filmmakerOptions:[],compoe};
-  }else{
-    const f=_lerPacForm();
-    const problema=_problemaPac(f);
-    if(problema){toast('⚠️ '+problema,'orange');return}
-    const custosFixos=f.gastosAlbum.map(g=>({desc:g.desc,valor:g.valor}));
-    if(f.temVideo)custosFixos.push({desc:'Edição',valor:f.edicao});
-    data={...base,preco:f.total,tipoPlano:f.tipo,valorCores:f.cores,custosFixos,filmmakerOptions:f.cinegrafistas.map(c=>({nome:c.nome,valor:c.valor})),compoe:[]};
-  }
+  const f=_lerPacForm();
+  const problema=_problemaPac(f);
+  if(problema){toast('⚠️ '+problema,'orange');return}
+  const custosFixos=f.gastosAlbum.map(g=>({desc:g.desc,valor:g.valor}));
+  if(f.temVideo)custosFixos.push({desc:'Edição',valor:f.edicao});
+  const data={id:editingPacId||uid(),nome,duracao:document.getElementById('p-duracao').value.trim(),cor:document.getElementById('p-cor').value||'#83A9C9',desc:antigo?.desc||'',inclui:document.getElementById('p-inclui').value.trim(),criadoEm:antigo?.criadoEm||Date.now(),preco:f.total,tipoPlano:f.tipo,valorCores:f.cores,custosFixos,filmmakerOptions:f.cinegrafistas.map(c=>({nome:c.nome,valor:c.valor})),compoe:[]};
   if(editingPacId){const i=packages.findIndex(p=>p.id===editingPacId);if(i!==-1)packages[i]=data;else packages.push(data)}else packages.push(data);
   savPac();closeMo('mo-pac');try{renderPac();}catch(err){console.error(err);}toast('📦 Pacote salvo!','green');
 }
@@ -7296,11 +7302,6 @@ function _opcoesCinegrafista(pacs){
 // Custo de vídeo do pacote: a edição e quem filma. O resto dos custos de pacote é álbum.
 function _ehCustoVideo(g){
   return !!g._filmmaker||/^edicao(\s+de\s+video)?$/.test(_norm((g.desc||'').trim()));
-}
-function renderCompoeChecks(sel){
-  const box=document.getElementById('p-compoe-list');if(!box)return;
-  const outros=packages.filter(p=>p.id!==editingPacId);
-  box.innerHTML=outros.length?outros.map(p=>`<label style="display:flex;align-items:center;gap:5px;font-size:13px;cursor:pointer;background:#1b2330;border:1px solid var(--border);border-radius:20px;padding:4px 10px"><input type="checkbox" value="${p.id}"${sel.includes(p.id)?' checked':''} onchange="onCompoeChange()"> ${esc(p.nome)}</label>`).join(''):'<span style="font-size:12px;color:var(--muted)">Cadastre outros pacotes para poder compor.</span>';
 }
 function isMovimento(){
   const ids=getSelectedPacIds();
