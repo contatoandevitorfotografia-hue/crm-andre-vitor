@@ -251,9 +251,6 @@ textarea{resize:vertical;min-height:68px;line-height:1.5}
 .pac-add-card{background:var(--n50);border:2px dashed var(--n300);border-radius:var(--r-lg);padding:32px 20px;text-align:center;cursor:pointer;transition:.2s;color:var(--muted)}
 .pac-add-card:hover{border-color:var(--primary);color:var(--primary);background:var(--primary-light)}
 .pac-add-icon{font-size:32px;margin-bottom:8px}.pac-add-label{font-size:13px;font-weight:600}
-.pac-swatch{width:28px;height:28px;border-radius:50%;cursor:pointer;display:inline-block;border:3px solid transparent;transition:.15s;flex-shrink:0}
-.pac-swatch:hover{transform:scale(1.15);box-shadow:0 0 0 2px #fff,0 0 0 4px rgba(0,0,0,.2)}
-.pac-swatch-sel{border-color:#fff!important;box-shadow:0 0 0 3px rgba(0,0,0,.35)!important;transform:scale(1.1)}
 /* ── Freelancers ── */
 .frl-wrap{padding:4px 26px 26px}
 .frl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:4px}
@@ -2705,24 +2702,8 @@ input[type="date"]{cursor:pointer}
         <div class="fg full"><label>Nome do Pacote *</label><input type="text" id="p-nome" placeholder="Ex: Pacote Gold, Cobertura Completa..."></div>
         <div class="fg"><label>Valor final do pacote</label><div class="mw"><input type="number" id="p-preco" placeholder="Soma do que o pacote contém" min="0" step="0.01" readonly style="font-weight:700"></div></div>
         <div class="fg"><label>Duração / Cobertura</label><input type="text" id="p-duracao" placeholder="Ex: 4 horas, Evento completo..."></div>
-        <div class="fg full"><label>🎨 Cor na Agenda</label>
-<input type="hidden" id="p-cor" value="#83A9C9">
-<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px" id="p-cor-swatches">
-  <span class="pac-swatch" data-cor="#6BA3E0" style="background:#6BA3E0" title="Azul"></span>
-  <span class="pac-swatch" data-cor="#7D95AE" style="background:#7D95AE" title="Verde"></span>
-  <span class="pac-swatch" data-cor="#E06B5A" style="background:#E06B5A" title="Vermelho"></span>
-  <span class="pac-swatch" data-cor="#D97706" style="background:#D97706" title="Laranja"></span>
-  <span class="pac-swatch" data-cor="#A98BE0" style="background:#A98BE0" title="Roxo"></span>
-  <span class="pac-swatch" data-cor="#DB2777" style="background:#DB2777" title="Rosa"></span>
-  <span class="pac-swatch" data-cor="#0891B2" style="background:#0891B2" title="Ciano"></span>
-  <span class="pac-swatch" data-cor="#EA580C" style="background:#EA580C" title="Laranja escuro"></span>
-  <span class="pac-swatch" data-cor="#65A30D" style="background:#65A30D" title="Verde lima"></span>
-  <span class="pac-swatch" data-cor="#0D9488" style="background:#0D9488" title="Teal"></span>
-  <span class="pac-swatch" data-cor="#A98BE0" style="background:#A98BE0" title="Violeta"></span>
-  <span class="pac-swatch" data-cor="#E0607A" style="background:#E0607A" title="Cereja"></span>
-</div>
-<span style="font-size:12px;color:var(--muted);margin-top:4px;display:block">Clique para escolher a cor do evento na agenda</span></div>
-        <div class="fg full"><label>Descrição</label><input type="text" id="p-desc" placeholder="Breve descrição do pacote..."></div>
+        <input type="hidden" id="p-cor" value="#83A9C9">
+        
         <div class="fg full"><label>O que inclui (1 item por linha)</label><textarea id="p-inclui" placeholder="Ex:&#10;400 fotos editadas&#10;Álbum digital&#10;Pendrive personalizado"></textarea></div>
         <div id="p-contem-box" class="fg full">
           <label>🧩 O que este pacote contém</label>
@@ -2765,6 +2746,7 @@ input[type="date"]{cursor:pointer}
             <div style="background:#11151C;border:1px solid var(--border);border-radius:9px;padding:11px 12px">
               <div id="p-resumo-valor" style="font-size:13px;font-weight:700;color:var(--text)"></div>
               <div id="p-resumo-empresa" style="font-size:11px;color:#E8C29A;margin-top:4px"></div>
+              <div id="p-resumo-andre" style="font-size:11px;color:#83A9C9;margin-top:4px"></div>
               <div id="p-resumo-gastos" style="font-size:11px;color:#e78a7c;margin-top:8px;line-height:1.6"></div>
             </div>
           </div>
@@ -6381,7 +6363,7 @@ function renderPac(){
     }
     return'';
   }
-  document.getElementById('pac-grid').innerHTML=packages.map(p=>`<div class="pac-card" style="border-top:4px solid ${p.cor||'#82b99b'}"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><span style="width:10px;height:10px;border-radius:50%;background:${p.cor||'#82b99b'};display:inline-block;flex-shrink:0"></span><div class="pac-name" style="margin-bottom:0">${esc(p.nome)}</div></div>${p.preco?`<div class="pac-price">${fmtMoney(p.preco)}</div>`:''}${p.duracao?`<div style="font-size:12px;color:var(--muted);margin-bottom:6px">⏱ ${esc(p.duracao)}</div>`:''}${custosBadge(p)}${p.compoe?.length?`<div style="font-size:11px;color:var(--muted);margin-bottom:6px">🧩 Compõe: ${p.compoe.map(id=>esc(packages.find(x=>x.id===id)?.nome||'(apagado)')).join(' + ')}</div>`:''}${_linhaPartesPac(p)}${p.desc?`<div class="pac-desc">${esc(p.desc)}</div>`:''}${p.inclui?`<div class="pac-inclui">${esc(p.inclui).split('\n').map(l=>'• '+l.trim()).filter(l=>l.length>2).join('\n')}</div>`:''}<div class="pac-actions"><button class="btn btn-g btn-sm" onclick="openPacModal('${p.id}')">✏️ Editar</button><button class="btn btn-d btn-sm" onclick="qDelPac('${p.id}')">🗑️ Excluir</button></div></div>`).join('')+`<div class="pac-add-card" onclick="openPacModal(null)"><div class="pac-add-icon">📦</div><div class="pac-add-label">Adicionar novo pacote</div></div>`;
+  document.getElementById('pac-grid').innerHTML=packages.map(p=>`<div class="pac-card" style="border-top:4px solid ${p.cor||'#82b99b'}"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><span style="width:10px;height:10px;border-radius:50%;background:${p.cor||'#82b99b'};display:inline-block;flex-shrink:0"></span><div class="pac-name" style="margin-bottom:0">${esc(p.nome)}</div></div>${p.preco?`<div class="pac-price">${fmtMoney(p.preco)}</div>`:''}${p.duracao?`<div style="font-size:12px;color:var(--muted);margin-bottom:6px">⏱ ${esc(p.duracao)}</div>`:''}${custosBadge(p)}${p.compoe?.length?`<div style="font-size:11px;color:var(--muted);margin-bottom:6px">🧩 Compõe: ${p.compoe.map(id=>esc(packages.find(x=>x.id===id)?.nome||'(apagado)')).join(' + ')}</div>`:''}${_linhaPartesPac(p)}${p.inclui?`<div class="pac-inclui">${esc(p.inclui).split('\n').map(l=>'• '+l.trim()).filter(l=>l.length>2).join('\n')}</div>`:''}<div class="pac-actions"><button class="btn btn-g btn-sm" onclick="openPacModal('${p.id}')">✏️ Editar</button><button class="btn btn-d btn-sm" onclick="qDelPac('${p.id}')">🗑️ Excluir</button></div></div>`).join('')+`<div class="pac-add-card" onclick="openPacModal(null)"><div class="pac-add-icon">📦</div><div class="pac-add-label">Adicionar novo pacote</div></div>`;
 }
 // ── Pacote: o que ele contém ──
 // Plano Cores é sempre o valor base (a Empresa fica com 40% dele). Álbum e Vídeo são opcionais e somam no valor final.
@@ -6435,6 +6417,7 @@ function _atualizaResumoPac(){
   if(f.temVideo)partes.push(`Vídeo ${fmtMoney(f.video)}`);
   document.getElementById('p-resumo-valor').textContent=`${partes.join(' + ')} = valor final ${fmtMoney(f.total)}`;
   document.getElementById('p-resumo-empresa').textContent=`💼 Empresa recebe ${fmtMoney(f.cores*0.4)} (40% do Plano Cores)`;
+  document.getElementById('p-resumo-andre').textContent=`👤 André recebe ${fmtMoney(f.cores*0.6)} (60% do Plano Cores)`;
   const linhas=[];
   if(f.temAlbum){
     const soma=f.gastosAlbum.reduce((t,g)=>t+g.valor,0);
@@ -6479,8 +6462,6 @@ function openPacModal(pacId){
   const freeCor=PAL.find(c=>!usedCors.includes(c))||PAL[packages.length%PAL.length];
   const selectedCor=pac?.cor||(editingPacId?'#83A9C9':freeCor);
   document.getElementById('p-cor').value=selectedCor;
-  document.querySelectorAll('.pac-swatch').forEach(s=>{s.classList.toggle('pac-swatch-sel',s.dataset.cor===selectedCor)});
-  document.getElementById('p-desc').value=pac?.desc||'';
   document.getElementById('p-inclui').value=pac?.inclui||'';
   // Conteúdo: Plano Cores sempre; álbum e vídeo conforme o tipo do pacote salvo
   const tipo=pac?.tipoPlano||'padrao';
@@ -6506,19 +6487,12 @@ function openPacModal(pacId){
   _mostraBlocosPac();_atualizaResumoPac();
   document.getElementById('mo-pac').classList.remove('hidden');document.getElementById('p-nome').focus();
 }
-document.addEventListener('click',function(e){
-  const sw=e.target.closest('.pac-swatch');
-  if(!sw)return;
-  const cor=sw.dataset.cor;
-  document.getElementById('p-cor').value=cor;
-  document.querySelectorAll('.pac-swatch').forEach(s=>s.classList.toggle('pac-swatch-sel',s.dataset.cor===cor));
-});
 function savePac(){
   const nome=document.getElementById('p-nome').value.trim();if(!nome){toast('⚠️ Informe o nome do pacote!','orange');return}
   const compoe=[...document.querySelectorAll('#p-compoe-list input:checked')].map(c=>c.value).filter(id=>id!==editingPacId);
   const antigo=editingPacId?packages.find(p=>p.id===editingPacId):null;
   const f=_lerPacForm();
-  const base={id:editingPacId||uid(),nome,duracao:document.getElementById('p-duracao').value.trim(),cor:document.getElementById('p-cor').value||'#83A9C9',desc:document.getElementById('p-desc').value.trim(),inclui:document.getElementById('p-inclui').value.trim(),criadoEm:antigo?.criadoEm||Date.now()};
+  const base={id:editingPacId||uid(),nome,duracao:document.getElementById('p-duracao').value.trim(),cor:document.getElementById('p-cor').value||'#83A9C9',desc:antigo?.desc||'',inclui:document.getElementById('p-inclui').value.trim(),criadoEm:antigo?.criadoEm||Date.now()};
   let data;
   if(compoe.length){
     // Pacote que compõe outros (formato antigo): o conteúdo e os gastos vêm dos pacotes marcados
