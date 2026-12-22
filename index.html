@@ -4898,6 +4898,8 @@ function autoSyncToProjects(opCard){
 }
 function showClientDropdown(){filterClientDropdown();document.getElementById('cl-dropdown').style.display='block'}
 function hideClientDropdown(){document.getElementById('cl-dropdown').style.display='none'}
+// Cliente cadastrada nas últimas 24 horas: ganha a etiqueta no seletor de cliente da oportunidade
+function _clienteRecemCadastrada(c){return !!c.cadastradoEm&&Date.now()-c.cadastradoEm<24*60*60*1000}
 function filterClientDropdown(){
   const q=_norm(document.getElementById('cl-search-input').value||'');
   const drop=document.getElementById('cl-dropdown');
@@ -4907,7 +4909,7 @@ function filterClientDropdown(){
   drop.innerHTML=list.map(c=>{const color=colors[(c.nome||'').charCodeAt(0)%colors.length];const ini=(c.nome||'?').trim().charAt(0).toUpperCase();
     return `<div onclick="selectClient('${c.id}')" style="display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;transition:.15s;border-bottom:1px solid #343F4E" onmouseover="this.style.background='#252E3B'" onmouseout="this.style.background=''">
       <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,${color},${color}cc);color:#fff;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0">${ini}</div>
-      <div><div style="font-size:13px;font-weight:600;color:var(--text)">${esc(c.nome)}</div>${c.telefone?`<div style="font-size:11px;color:var(--muted)">📱 ${esc(c.telefone)}</div>`:''}</div>
+      <div><div style="font-size:13px;font-weight:600;color:var(--text)">${esc(c.nome)}${_clienteRecemCadastrada(c)?' <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;background:#82b99b33;color:#b4d8c5;border:1px solid #82b99b88;vertical-align:middle">🆕 Cadastrada recentemente</span>':''}</div>${c.telefone?`<div style="font-size:11px;color:var(--muted)">📱 ${esc(c.telefone)}</div>`:''}</div>
     </div>`;
   }).join('');
   drop.style.display='block';
@@ -12681,6 +12683,7 @@ function saveClient(){
   const _origVal=document.getElementById('cl-origem').value;
   const tipo=document.getElementById('cl-tipo').value||'cliente';
   const data={id:editingClId||uid(),tipo,nome,telefone:document.getElementById('cl-tel').value.trim(),email:document.getElementById('cl-email').value.trim(),cpf:tipo==='parceiro'?'':document.getElementById('cl-cpf').value.trim(),cidade:document.getElementById('cl-cidade').value.trim(),sexo:document.getElementById('cl-sexo').value,endereco:document.getElementById('cl-endereco').value.trim(),galeria:document.getElementById('cl-galeria').value.trim(),origem:_origVal,origemClienteId:_origVal==='indicacao'?document.getElementById('cl-origem-ref-id').value:'',tags:document.getElementById('cl-tags').value.trim(),obs:document.getElementById('cl-obs').value.trim(),notes:old?.notes||[],criadoEm:old?.criadoEm||Date.now(),updatedAt:Date.now()};
+  if(!editingClId)data.cadastradoEm=Date.now();else if(old?.cadastradoEm)data.cadastradoEm=old.cadastradoEm;
   if(editingClId){const i=clients.findIndex(c=>c.id===editingClId);if(i!==-1)clients[i]=data;else clients.push(data)}else clients.push(data);
   savCl();closeMo('mo-cl');try{renderClientes();}catch(err){console.error(err);}toast(tipo==='parceiro'?'🤝 Parceiro salvo!':'👤 Cliente salvo!','green');
   if(_addClienteRetornoOp){
