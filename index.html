@@ -5101,6 +5101,22 @@ function _renderOpClienteNotes(telefone){
     <div style="font-size:12px;color:var(--n700)">${esc(n.text)}</div>
   </div>`).join('');
 }
+// Custos do pacote (álbum, edição, cinegrafista do pacote) que ainda não estão na festa, pelo nome.
+// Os que já estão ficam como estão e nada duplica. O cinegrafista continua sendo escolhido na festa.
+function _custosDoPacoteQueFaltam(ids,atuais){
+  const faltam=[];
+  _pacotesComComponentes(ids||[]).forEach(p=>{
+    const tipoCusto=p.tipoPlano==='memorias'||p.tipoPlano==='movimento'||p.tipoPlano==='historias'?'album':'empresa';
+    (p.custosFixos||[]).forEach(c=>{
+      const desc=(c.desc||'').trim();
+      if(!desc)return;
+      const ja=[...atuais,...faltam].some(g=>!g._filmmaker&&(g.tipo||'empresa')===tipoCusto&&(g.desc||'').trim()===desc);
+      if(ja)return;
+      faltam.push({id:uid(),desc,val:+c.valor||0,tipo:tipoCusto,_fromPacote:true});
+    });
+  });
+  return faltam;
+}
 function openOpModal(cardId,defaultCol,event,fromProj){
   if(event)event.stopPropagation();editingOpId=cardId;opFromProj=!!fromProj;
   const card=cardId?opCards.find(c=>c.id===cardId):null;
@@ -5143,7 +5159,9 @@ function openOpModal(cardId,defaultCol,event,fromProj){
     document.getElementById('f-dataReserva').value=card.dataReserva||'';
     document.getElementById('f-valorRestante').value=card.valorRestante!==undefined?card.valorRestante:'';
     document.getElementById('f-dataRestante').value=card.dataRestante||'';
-    gastosItensTemp=[...(card.gastosItens||[])];renderGastosItens();document.getElementById('f-gastos').value=card.gastos||0;
+    // Custos do pacote que faltam na festa entram ao abrir (festa salva antes de o pacote ter custos)
+    const _gastosSalvos=[...(card.gastosItens||[])];
+    gastosItensTemp=[..._gastosSalvos,..._custosDoPacoteQueFaltam(card.pacoteIds||(card.pacoteId?[card.pacoteId]:[]),_gastosSalvos)];renderGastosItens();document.getElementById('f-gastos').value=card.gastos||0;
     _albumGuardado=card.albumGuardado||false;_renderAlbumGuardadoBtn();
     document.getElementById('f-statusPag').value=card.statusPag||'pendente';
     const _pE=document.getElementById('f-pagoEmpresa');if(_pE)_pE.checked=card.pagoEmpresa||false;
