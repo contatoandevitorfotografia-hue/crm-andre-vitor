@@ -1829,7 +1829,7 @@ input[type="date"]{cursor:pointer}
         <button onclick="abrirHistMes('fin')" style="background:linear-gradient(135deg,#1B2633,#1B222D);color:#fff;border:none;border-radius:8px;padding:8px 18px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px">📅 Ver por mês</button>
       </div>
       <div class="fin-card" style="margin-top:8px">
-        <div class="fin-hdr"><h3>📊 Fluxo de Caixa — Empresa 2026 e 2027</h3></div>
+        <div class="fin-hdr"><h3>📊 Fluxo de Caixa — Empresa 2027</h3></div>
         <div class="fin-tbl-wrap">
           <table class="fin-resumo-tbl" style="width:100%;border-collapse:collapse">
             <thead><tr><th>Mês</th><th>Festas</th><th>Contas Fixas</th><th>Gastos Diários</th><th>Valor no Banco</th><th>Sobrou</th><th>Status</th></tr></thead>
@@ -1939,7 +1939,7 @@ input[type="date"]{cursor:pointer}
         <button onclick="abrirHistMes('pess')" style="background:linear-gradient(135deg,#1B2A23,#1B222D);color:#fff;border:none;border-radius:8px;padding:8px 18px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px">📅 Ver por mês</button>
       </div>
       <div class="fin-card" style="margin-top:8px">
-        <div class="fin-hdr"><h3>📊 Fluxo de Caixa — Pessoal 2026 e 2027</h3></div>
+        <div class="fin-hdr"><h3>📊 Fluxo de Caixa — Pessoal 2027</h3></div>
         <div class="fin-tbl-wrap">
           <table class="fin-resumo-tbl" style="width:100%;border-collapse:collapse">
             <thead><tr><th>Mês</th><th>Festas</th><th>Contas Fixas</th><th>Gastos Diários</th><th>Valor no Banco</th><th>Sobrou</th><th>Status</th></tr></thead>
@@ -7747,8 +7747,8 @@ function _finCurMes(){
 function _getMesFin(ds){if(!ds)return null;const d=new Date(ds+'T12:00:00');return MESES_FIN[d.getMonth()];}
 // Meses de 2027 nas abas Festas: só aparecem quando o botão 2027 é clicado
 const MESES_FESTAS_2027=MESES_FIN.map(m=>m+'/27');
-// Linhas dos Fluxos de Caixa (Resumo): maio a dezembro de 2026 e janeiro a dezembro de 2027
-const MESES_FLUXO=MESES_FIN_SHOW.concat(MESES_FESTAS_2027);
+// Linhas dos Fluxos de Caixa (Resumo): só janeiro a dezembro de 2027 (os meses de 2026 saem da tela; os dados continuam guardados)
+const MESES_FLUXO=MESES_FESTAS_2027;
 function _anoDaChaveMes(k){return /\/27$/.test(String(k||''))?2027:2026}
 // Mês que já passou (antes do mês atual): o nome da aba aparece riscado
 function _mesJaPassou(chave){
